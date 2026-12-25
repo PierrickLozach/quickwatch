@@ -148,6 +148,41 @@
 	}
 
 	// ---------------------------------------------------------------------
+	// 1b. Keep playing in the background
+	//
+	// Players (and ad players especially) pause when the page becomes hidden
+	// or loses focus, e.g. when you switch to another app. Quickwatch hides
+	// and pauses a service itself when you leave it, so the page can always
+	// be told it is visible.
+	// ---------------------------------------------------------------------
+
+	if (CFG.keepPlaying) {
+		const defineGetter = (target, name, value) => {
+			try {
+				Object.defineProperty(target, name, { configurable: true, get: () => value });
+			} catch (_) {}
+		};
+		defineGetter(Document.prototype, 'hidden', false);
+		defineGetter(Document.prototype, 'webkitHidden', false);
+		defineGetter(Document.prototype, 'visibilityState', 'visible');
+		defineGetter(Document.prototype, 'webkitVisibilityState', 'visible');
+		try {
+			Document.prototype.hasFocus = () => true;
+		} catch (_) {}
+		const swallow = (event) => {
+			if (event.target === document || event.target === window) {
+				event.stopImmediatePropagation();
+			}
+		};
+		for (const type of ['visibilitychange', 'webkitvisibilitychange', 'blur', 'pagehide', 'freeze']) {
+			window.addEventListener(type, swallow, true);
+			document.addEventListener(type, swallow, true);
+		}
+		// Players that check focus with an IntersectionObserver-free timer still
+		// read document.hidden, which is now always false.
+	}
+
+	// ---------------------------------------------------------------------
 	// 2. Video tracking
 	// ---------------------------------------------------------------------
 
@@ -177,6 +212,59 @@
 		return play.apply(this, args);
 	};
 	document.addEventListener('playing', (event) => remember(event.target), true);
+
+	// Recent media events (DRM, errors, buffering), for the playback check and debug logs.
+	const mediaLog = [];
+	const note = (text) => {
+		mediaLog.push(Math.round(performance.now() / 100) / 10 + 's ' + text);
+		if (mediaLog.length > 30) mediaLog.shift();
+	};
+	for (const type of ['encrypted', 'webkitneedkey', 'waiting', 'stalled', 'emptied', 'loadedmetadata', 'canplay', 'playing', 'pause', 'error', 'abort']) {
+		document.addEventListener(
+			type,
+			(event) => {
+				const target = event.target;
+				if (!(target instanceof HTMLMediaElement)) return;
+				let extra = '';
+				if (type === 'error' && target.error) extra = ' code=' + target.error.code + ' ' + String(target.error.message || '').slice(0, 120);
+				if (type === 'encrypted') extra = ' ' + (event.initDataType || '');
+				note(type + extra + ' rs=' + target.readyState);
+			},
+			true
+		);
+	}
+	document.addEventListener('visibilitychange', () => note('visibility ' + document.visibilityState), true);
+	if (globalThis.MediaKeySession && MediaKeySession.prototype.generateRequest) {
+		const generate = MediaKeySession.prototype.generateRequest;
+		MediaKeySession.prototype.generateRequest = function (...args) {
+			note('generateRequest ' + args[0]);
+			this.addEventListener('keystatuseschange', () => {
+				const statuses = [];
+				try {
+					this.keyStatuses.forEach((status) => statuses.push(status));
+				} catch (_) {}
+				note('keystatuses ' + statuses.join(','));
+			});
+			return generate.apply(this, args).catch((error) => {
+				note('generateRequest failed ' + String(error && error.message).slice(0, 120));
+				throw error;
+			});
+		};
+	}
+	if (navigator.requestMediaKeySystemAccess) {
+		const request = navigator.requestMediaKeySystemAccess.bind(navigator);
+		navigator.requestMediaKeySystemAccess = (keySystem, configs) =>
+			request(keySystem, configs).then(
+				(access) => {
+					note('keySystem ok ' + keySystem);
+					return access;
+				},
+				(error) => {
+					note('keySystem refused ' + keySystem);
+					throw error;
+				}
+			);
+	}
 	document.addEventListener('loadedmetadata', (event) => remember(event.target), true);
 
 	const scan = () => {
@@ -230,7 +318,17 @@
 			ended: video.ended,
 			live,
 			w: video.videoWidth,
-			h: video.videoHeight
+			h: video.videoHeight,
+			// Frames decoded/shown and dropped: tells "decoded but not shown" from "not decoded".
+			frames: (() => {
+				try {
+					const q = video.getVideoPlaybackQuality?.();
+					return q ? { total: q.totalVideoFrames, dropped: q.droppedVideoFrames } : null;
+				} catch (_) {
+					return null;
+				}
+			})(),
+			drm: video.mediaKeys ? video.mediaKeys.keySystem || 'eme' : video.webkitKeys ? 'com.apple.fps (legacy)' : null
 		};
 	};
 
@@ -386,7 +484,22 @@
 				},
 				hints: serviceHints(),
 				fullscreen: fullscreen() || Boolean(fromFrame?.fullscreen),
-				events: outbox.splice(0, outbox.length)
+				events: outbox.splice(0, outbox.length),
+				mediaLog: mediaLog.slice(-12),
+				hosts: (() => {
+					const counts = {};
+					try {
+						for (const entry of performance.getEntriesByType('resource')) {
+							const host = new URL(entry.name).hostname;
+							counts[host] = (counts[host] || 0) + 1;
+						}
+					} catch (_) {}
+					return Object.entries(counts)
+						.sort((a, b) => b[1] - a[1])
+						.slice(0, 60)
+						.map(([host, n]) => host + ':' + n);
+				})(),
+				visibility: document.visibilityState
 			};
 			return JSON.stringify(snapshot);
 		},

@@ -158,12 +158,13 @@ pub fn safari_user_agent() -> String {
     }
 }
 
-fn player_script(spec: &ProviderSpec, sdr_only: bool, stereo_only: bool) -> String {
+fn player_script(spec: &ProviderSpec, sdr_only: bool, stereo_only: bool, keep_playing: bool) -> String {
     let config = serde_json::json!({
         "providerId": spec.id,
         "hosts": spec.hosts,
         "sdrOnly": sdr_only,
         "stereoOnly": stereo_only,
+        "keepPlaying": keep_playing,
     });
     PLAYER_JS.replacen("/*QW_CONFIG*/ null", &config.to_string(), 1)
 }
@@ -251,10 +252,17 @@ impl Browser {
         let popup_ua = user_agent.clone();
         let counter = self.popup_counter.fetch_add(1, Ordering::SeqCst);
 
-        let mut builder = tauri::webview::WebviewBuilder::new(&label, WebviewUrl::External(url.clone()))
-            .initialization_script_for_all_frames(player_script(spec, settings.sdr_only, settings.stereo_only))
+        let block_ads = settings.block_ads && !settings.block_ads_except.iter().any(|id| id == &spec.id);
+        // With the ad blocker, start blank so the rules are in place before
+        // the service's first page loads.
+        let first_url = if block_ads { url::Url::parse("about:blank").expect("about:blank") } else { url.clone() };
+        let mut builder = tauri::webview::WebviewBuilder::new(&label, WebviewUrl::External(first_url))
+            .initialization_script_for_all_frames(player_script(spec, settings.sdr_only, settings.stereo_only, settings.keep_playing))
             .on_navigation(allowed_navigation)
             .on_page_load(move |_webview, payload| {
+                if payload.url().scheme() == "about" {
+                    return;
+                }
                 let event = PageEvent {
                     provider: provider_id.clone(),
                     url: payload.url().to_string(),
@@ -299,8 +307,17 @@ impl Browser {
                 "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required",
             );
         }
+        if settings.keep_playing {
+            // Keep timers, players and ads running when the window is in the
+            // background (macOS 14+; WebView2 does not throttle media).
+            builder = builder.background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
+        }
         let rect = self.rect(app);
-        window.add_child(builder, rect.position, rect.size).map_err(|e| e.to_string())?;
+        let webview = window.add_child(builder, rect.position, rect.size).map_err(|e| e.to_string())?;
+        if block_ads {
+            crate::adblock::attach(app, &webview, spec.hosts.clone());
+            webview.navigate(url.clone()).map_err(|e| e.to_string())?;
+        }
         self.views.lock().insert(label, View { spec: spec.clone(), last_used: Instant::now() });
         Ok(())
     }
@@ -560,8 +577,10 @@ impl Browser {
                                         && v.get("ended").and_then(|p| p.as_bool()) != Some(true)
                                 })
                                 .unwrap_or(false);
-                            if std::env::var_os("QW_DEBUG").is_some() && playing {
-                                eprintln!("[qw] snapshot {}", snapshot.to_string().chars().take(700).collect::<String>());
+                            if std::env::var_os("QW_DEBUG").is_some() && (snapshot.get("video").map(|v| !v.is_null()).unwrap_or(false)
+                                    || snapshot.get("mediaLog").and_then(|m| m.as_array()).map(|m| !m.is_empty()).unwrap_or(false))
+                            {
+                                eprintln!("[qw] snapshot {}", snapshot.to_string().chars().take(2500).collect::<String>());
                             }
                             app2.state::<AppState>().set_view_playing(&label2, playing);
                             let _ = app2.emit_to(UI_WEBVIEW, "player-snapshot", SnapshotEvent { provider: provider.clone(), snapshot });
@@ -635,7 +654,7 @@ mod tests {
             hosts: vec!["netflix.com".into()],
             cw: Some("netflix".into()),
         };
-        let script = player_script(&spec, true, false);
+        let script = player_script(&spec, true, false, true);
         assert!(script.contains("\"sdrOnly\":true"));
         assert!(!script.contains("QW_CONFIG"));
         assert!(script.contains("const CFG = {"));

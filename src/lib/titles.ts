@@ -3,7 +3,8 @@
 const PROVIDER_SUFFIXES = [
 	/\s*[|\-–—:]\s*(netflix|canal\+|mycanal|canalplus|prime video|amazon\.\w+|disney\+|apple tv\+?|hbo max|max|paramount\+|france\.tv|france tv|arte|tf1\+?|m6\+?|6play|youtube|crunchyroll|molotov|ocs)\s*$/i,
 	/^\s*(regarder|watch|ver|guarda|assistir|kijk)\s+/i,
-	/\s*[|\-–—]\s*(regarder|streaming|en streaming|watch online).*$/i
+	/\s*[|\-–—]\s*(regarder|streaming|en streaming|watch online).*$/i,
+	/\s+(en replay|en streaming|en direct|en vod|en intégralité)\s*$/i
 ];
 
 /** Remove service names and "Watch ..." wrappers from a page or player title. */

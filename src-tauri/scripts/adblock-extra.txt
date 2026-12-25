@@ -1,0 +1,18 @@
+# Video ad servers that are not (or not reliably) in EasyList's domain rules.
+# One domain per line; subdomains are blocked too.
+sascdn.com
+ads.stickyadstv.com
+imasdk.googleapis.com
+pubads.g.doubleclick.net
+securepubads.g.doubleclick.net
+ad.doubleclick.net
+googleads.g.doubleclick.net
+mssl.fwmrm.net
+v.fwmrm.net
+ads.freewheel.tv
+vast.adsafeprotected.com
+pixel.adsafeprotected.com
+ads.yahoo.com
+ads.ftven.fr
+pub.ftv-publicite.fr
+ftv-publicite.fr

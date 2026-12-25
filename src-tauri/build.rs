@@ -32,6 +32,8 @@ fn main() {
         "update_check",
         "update_restart",
         "app_info",
+        "displaylink_status",
+        "displaylink_set",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

@@ -14,6 +14,7 @@
 	"common.seeAll": "Ver todo",
 	"common.on": "activado",
 	"common.off": "desactivado",
+	"common.dismiss": "Ocultar",
 	"common.turnOn": "Activar",
 	"common.turnOff": "Desactivar",
 	"home.title": "Qué bien verte",
@@ -274,5 +275,16 @@
 	"scores.sort": "Orden",
 	"scores.sortRelevance": "Más relevantes primero",
 	"scores.sortScore": "Mejor puntuados primero",
-	"scores.hidden": "{n} títulos ocultos por el filtro de puntuación"
+	"scores.hidden": "{n} títulos ocultos por el filtro de puntuación",
+	"settings.playback": "Reproducción",
+	"settings.keepPlaying": "Seguir reproduciendo cuando Quickwatch está en segundo plano",
+	"settings.keepPlayingHint": "Los servicios (y sus anuncios) suelen pausarse o esperar cuando la ventana no está delante. Quickwatch sigue pausando un servicio cuando lo dejas.",
+	"settings.blockAds": "Bloquear anuncios y rastreadores",
+	"settings.blockAdsHint": "Bloquea {n} servidores de anuncios y seguimiento, como el bloqueador de un navegador (EasyList y la lista de Peter Lowe, actualizadas cada semana). Desactívalo para un servicio en Servicios si se niega a reproducir.",
+	"services.blockAds": "Bloquear anuncios",
+	"services.blockAdsHint": "Desactívalo si este servicio no reproduce con sus anuncios bloqueados",
+	"provider.displayLinkBlack": "¿Imagen negra con sonido? DisplayLink está abierto: mientras captura la pantalla para tu dock, macOS oculta los vídeos protegidos (Netflix, Canal+, Disney+…) en todas las pantallas y apps. Ciérralo mientras ves algo en este Mac.",
+	"provider.displayLinkQuit": "Cerrar DisplayLink mientras veo",
+	"provider.displayLinkPaused": "DisplayLink está en pausa: las pantallas de tu dock se quedan apagadas hasta que lo vuelvas a abrir. Reinicia el vídeo si la imagen sigue negra.",
+	"provider.displayLinkRestart": "Volver a abrir DisplayLink"
 }

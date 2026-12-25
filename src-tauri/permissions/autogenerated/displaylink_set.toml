@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-displaylink-set"
+description = "Enables the displaylink_set command without any pre-configured scope."
+commands.allow = ["displaylink_set"]
+
+[[permission]]
+identifier = "deny-displaylink-set"
+description = "Denies the displaylink_set command without any pre-configured scope."
+commands.deny = ["displaylink_set"]

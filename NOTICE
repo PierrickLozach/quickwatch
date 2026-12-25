@@ -11,6 +11,12 @@ Copyright (C) Tim Wehrle, GPL-3.0, commit 521aad3 (2026-12-23):
 src-tauri/scripts/cw/*.js (Continue Watching readers), adapted to report to
 Quickwatch instead of WebKit message handlers.
 
+The ad blocker uses the domain rules of EasyList (https://easylist.to,
+dual-licensed GPLv3 / CC BY-SA 3.0, (C) The EasyList authors) and Peter
+Lowe's ad server list (https://pgl.yoyo.org/adservers/, free for
+non-commercial use), bundled in src-tauri/scripts/adblock-domains.txt and
+refreshed weekly from those sites.
+
 Catalogue data comes from JustWatch. Community picks come from public pages of
 Reddit and Lemmy. Netflix, Canal+ and the other service names are trademarks of
 their owners; Quickwatch is not affiliated with them.

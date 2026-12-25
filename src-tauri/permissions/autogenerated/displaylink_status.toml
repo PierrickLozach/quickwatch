@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-displaylink-status"
+description = "Enables the displaylink_status command without any pre-configured scope."
+commands.allow = ["displaylink_status"]
+
+[[permission]]
+identifier = "deny-displaylink-status"
+description = "Denies the displaylink_status command without any pre-configured scope."
+commands.deny = ["displaylink_status"]

@@ -14,6 +14,7 @@
 	"common.seeAll": "See all",
 	"common.on": "on",
 	"common.off": "off",
+	"common.dismiss": "Dismiss",
 	"common.turnOn": "Turn on",
 	"common.turnOff": "Turn off",
 	"home.title": "Good to see you",
@@ -274,5 +275,16 @@
 	"scores.sort": "Order",
 	"scores.sortRelevance": "Most relevant first",
 	"scores.sortScore": "Best score first",
-	"scores.hidden": "{n} titles hidden by the score filter"
+	"scores.hidden": "{n} titles hidden by the score filter",
+	"settings.playback": "Playback",
+	"settings.keepPlaying": "Keep playing when Quickwatch is in the background",
+	"settings.keepPlayingHint": "Services (and their ads) normally pause or wait when the window is not in front. Quickwatch still pauses a service when you leave it.",
+	"settings.blockAds": "Block ads and trackers",
+	"settings.blockAdsHint": "Blocks {n} ad and tracking servers, like a browser ad blocker (EasyList and Peter Lowe's list, updated every week). Turn it off for a service in Services if it refuses to play.",
+	"services.blockAds": "Block ads",
+	"services.blockAdsHint": "Turn off if this service refuses to play with its ads blocked",
+	"provider.displayLinkBlack": "Black picture with sound? DisplayLink is running: while it captures the screen for your dock, macOS hides protected video (Netflix, Canal+, Disney+...) on every screen, in every app. Quit it while you watch on this Mac.",
+	"provider.displayLinkQuit": "Quit DisplayLink while I watch",
+	"provider.displayLinkPaused": "DisplayLink is paused: the screens on your dock are off until you start it again. Restart the video if the picture is still black.",
+	"provider.displayLinkRestart": "Start DisplayLink again"
 }

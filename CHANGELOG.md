@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.3 (2026-12-25)
+
+- Playback keeps going when Quickwatch is in the background: films start, and ads (france.tv...)
+  keep playing, without the window having to stay in front.
+- Built-in ad and tracker blocker (EasyList + Peter Lowe's list, about 56 000 servers, updated
+  weekly): WebKit content rules on macOS, a WebView2 request filter on Windows. Can be turned off
+  per service; off by default for france.tv, TF1+ and M6+, which refuse to play when their ads are
+  blocked.
+- macOS: when DRM video plays while DisplayLink is running, a banner explains the black picture
+  (macOS hides protected video while DisplayLink captures the screen) and can pause DisplayLink.
+- macOS: the app is now signed with Quickwatch's own certificate, so the keychain stops asking for
+  your password after each update (Netflix waited for that answer before playing).
+- Player readout for the playback check: DRM system, frames shown and dropped, recent media events.
+- Fixes: no more Continue Watching card named after the service when a page has no title yet;
+  "en replay" is no longer shown as an episode title.
+
 ## 1.0.2 (2026-12-25)
 
 - macOS: Settings warn when the app is in /Applications, where macOS asks for a password at each

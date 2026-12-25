@@ -81,6 +81,8 @@ export interface VideoState {
 	live: boolean;
 	w: number;
 	h: number;
+	frames?: { total: number; dropped: number } | null;
+	drm?: string | null;
 }
 
 export interface PlayerSnapshot {
@@ -211,6 +213,9 @@ export interface NativeSettings {
 	keepAwake: boolean;
 	autoUpdate: boolean;
 	userAgent: string;
+	keepPlaying: boolean;
+	blockAds: boolean;
+	blockAdsExcept: string[];
 }
 
 export interface Settings {

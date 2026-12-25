@@ -123,6 +123,11 @@ describe('tracking', () => {
 		expect(continueWatching(lib, 1, new Set(['canalplus']))).toHaveLength(0);
 	});
 
+	it('drops "en replay" from page titles', async () => {
+		const { cleanTitle } = await import('../src/lib/titles');
+		expect(cleanTitle('Lucky Luke - Saison 1 épisode 1 en replay | France TV')).toBe('Lucky Luke - Saison 1 épisode 1');
+	});
+
 	it('falls back to the address when a page has no title', async () => {
 		const { titleFromUrl } = await import('../src/lib/tracking');
 		expect(titleFromUrl('https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8')).toBe('bipbop 16x9 variant');
@@ -130,6 +135,9 @@ describe('tracking', () => {
 		const lib = emptyLibrary();
 		const r = applySnapshot(lib, arte, snap({ url: 'https://www.arte.tv/fr/videos/110342-001-A/le-mepris/', title: '', video: playing(100, 5400) }), 1);
 		expect(lib.items[r.key!].title).toBe('le mepris');
+		// No title anywhere yet: nothing is recorded (no card named after the service).
+		const none = applySnapshot(lib, arte, snap({ url: 'https://www.netflix.com/watch/81756797', title: '', video: playing(100, 5400) }), 2);
+		expect(none.changed).toBe(false);
 	});
 
 	it('finished means the credits are reached', () => {

@@ -14,6 +14,7 @@
 	"common.seeAll": "Alle anzeigen",
 	"common.on": "an",
 	"common.off": "aus",
+	"common.dismiss": "Ausblenden",
 	"common.turnOn": "Einschalten",
 	"common.turnOff": "Ausschalten",
 	"home.title": "Schön, Sie zu sehen",
@@ -274,5 +275,16 @@
 	"scores.sort": "Reihenfolge",
 	"scores.sortRelevance": "Relevanteste zuerst",
 	"scores.sortScore": "Bestbewertete zuerst",
-	"scores.hidden": "{n} Titel durch den Bewertungsfilter ausgeblendet"
+	"scores.hidden": "{n} Titel durch den Bewertungsfilter ausgeblendet",
+	"settings.playback": "Wiedergabe",
+	"settings.keepPlaying": "Weiter abspielen, wenn Quickwatch im Hintergrund ist",
+	"settings.keepPlayingHint": "Dienste (und ihre Werbung) pausieren oder warten normalerweise, wenn das Fenster nicht im Vordergrund ist. Quickwatch pausiert einen Dienst weiterhin, wenn Sie ihn verlassen.",
+	"settings.blockAds": "Werbung und Tracker blockieren",
+	"settings.blockAdsHint": "Blockiert {n} Werbe- und Tracking-Server wie ein Werbeblocker im Browser (EasyList und Peter Lowes Liste, wöchentlich aktualisiert). Schalten Sie ihn unter Dienste für einen Dienst aus, wenn dieser nicht abspielt.",
+	"services.blockAds": "Werbung blockieren",
+	"services.blockAdsHint": "Ausschalten, wenn dieser Dienst mit blockierter Werbung nicht abspielt",
+	"provider.displayLinkBlack": "Schwarzes Bild mit Ton? DisplayLink läuft: Solange es den Bildschirm für Ihr Dock aufnimmt, blendet macOS geschützte Videos (Netflix, Canal+, Disney+…) auf allen Bildschirmen und in allen Apps aus. Beenden Sie es, während Sie auf diesem Mac schauen.",
+	"provider.displayLinkQuit": "DisplayLink beim Schauen beenden",
+	"provider.displayLinkPaused": "DisplayLink ist pausiert: Die Bildschirme an Ihrem Dock bleiben aus, bis Sie es wieder starten. Starten Sie das Video neu, wenn das Bild schwarz bleibt.",
+	"provider.displayLinkRestart": "DisplayLink wieder starten"
 }

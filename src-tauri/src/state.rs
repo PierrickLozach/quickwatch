@@ -21,11 +21,26 @@ pub struct NativeSettings {
     pub auto_update: bool,
     /// Browser user agent override ("" = platform default).
     pub user_agent: String,
+    /// Keep videos (and ads) playing when Quickwatch is in the background.
+    pub keep_playing: bool,
+    /// Block ads and trackers in service pages.
+    pub block_ads: bool,
+    /// Services where the ad blocker is turned off (some refuse to play with it).
+    pub block_ads_except: Vec<String>,
 }
 
 impl Default for NativeSettings {
     fn default() -> Self {
-        Self { sdr_only: false, stereo_only: false, keep_awake: true, auto_update: true, user_agent: String::new() }
+        Self {
+            sdr_only: false,
+            stereo_only: false,
+            keep_awake: true,
+            auto_update: true,
+            user_agent: String::new(),
+            keep_playing: true,
+            block_ads: true,
+            block_ads_except: vec!["francetv".into(), "tf1".into(), "m6".into()],
+        }
     }
 }
 

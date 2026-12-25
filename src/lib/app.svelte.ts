@@ -38,13 +38,16 @@ export function defaultSettings(): Settings {
 		language: 'auto',
 		country: systemCountry(),
 		onboarded: false,
-		native: { sdrOnly: false, stereoOnly: false, keepAwake: true, autoUpdate: true, userAgent: '' },
+		native: { sdrOnly: false, stereoOnly: false, keepAwake: true, autoUpdate: true, userAgent: '', keepPlaying: true, blockAds: true, blockAdsExcept: [...ADBLOCK_REFUSED] },
 		display: { lock: null },
 		recommendations: { timeAware: true, social: true, socialLanguages: [] },
 		showRentals: false,
 		scores: { ...DEFAULT_SCORES }
 	};
 }
+
+/** Services that refuse to play when their ads are blocked (tested: france.tv). */
+export const ADBLOCK_REFUSED = ['francetv', 'tf1', 'm6'];
 
 const COMMUNITY_MAX_AGE = 12 * 3600_000;
 const RECO_MAX_AGE = 30 * 60_000;
@@ -60,9 +63,11 @@ class AppStore {
 	pageUrl = $state<Record<string, string>>({});
 	loading = $state<Record<string, boolean>>({});
 	playing = $state<Record<string, boolean>>({});
+	/** Providers playing DRM-protected video right now. */
+	protectedPlaying = $state<Record<string, boolean>>({});
 	cinema = $state(false);
 	overlay = $state(false);
-	info = $state<AppInfo>({ version: '', platform: 'macos', arch: '', webview: '', updateNeedsPassword: false });
+	info = $state<AppInfo>({ version: '', platform: 'macos', arch: '', webview: '', updateNeedsPassword: false, adblockDomains: 0 });
 	update = $state<UpdateStatus | null>(null);
 	displayEvents = $state<DisplayEvent[]>([]);
 	recommendations = $state<Recommendation[]>([]);
@@ -262,6 +267,7 @@ class AppStore {
 		const now = Date.now();
 		this.pageUrl[providerId] = snapshot.url;
 		this.playing[providerId] = !!snapshot.video && !snapshot.video.paused && !snapshot.video.ended;
+		this.protectedPlaying[providerId] = this.playing[providerId] && !!snapshot.video?.drm;
 
 		let save = false;
 		for (const event of snapshot.events ?? []) {

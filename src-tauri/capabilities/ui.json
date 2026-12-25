@@ -36,6 +36,8 @@
     "allow-update-status",
     "allow-update-check",
     "allow-update-restart",
-    "allow-app-info"
+    "allow-app-info",
+    "allow-displaylink-status",
+    "allow-displaylink-set"
   ]
 }

@@ -38,6 +38,8 @@ Based on [Wianu](https://github.com/timwehrle/wianu) by Tim Wehrle (macOS only),
     re-sync on the receiver).
   - A log of every display change with what was playing, and a playback check that shows which
     DRM modules, codecs and HDR state a service page sees.
+- **Ad and tracker blocker** (EasyList and Peter Lowe's list, updated weekly), per service.
+- **Keeps playing in the background**: videos and ads don't pause when another app is in front.
 - **Automatic, signed updates** that never interrupt a video.
 - **7 languages**: English, French, German, Spanish, Italian, Portuguese, Dutch.
 
@@ -81,6 +83,15 @@ Push a tag `vX.Y.Z`: GitHub Actions runs the tests on macOS and Windows, builds 
 app and the Windows installer, signs the update packages and publishes `latest.json`, which every
 installed copy checks every 6 hours. The signing key is in the repository secrets
 `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+## Black picture on a Mac with a DisplayLink dock
+
+DisplayLink docks drive their screens by capturing the screen image. While that capture runs,
+macOS hides DRM-protected video (Netflix, Canal+, Disney+...) on every screen and in every app:
+you hear the sound and see the subtitles over a black picture. Safari and Chrome do the same, and
+no app can get around it. Quickwatch shows a banner when this happens and can pause DisplayLink
+Manager while you watch. For a permanent fix, connect your screens without DisplayLink (Apple
+silicon Pro and Max chips drive several external screens over Thunderbolt or HDMI).
 
 ## Privacy
 

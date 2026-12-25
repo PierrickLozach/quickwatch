@@ -102,7 +102,9 @@ export function identify(provider: Provider, snap: PlayerSnapshot): Identity | n
 		if (parsed) episodeLabel = parsed.label;
 	}
 
-	if (!title) title = titleFromUrl(snap.url) || provider.name;
+	if (!title) title = titleFromUrl(snap.url);
+	// Still unknown (Netflix shows the title a moment after playback starts): wait.
+	if (!title) return null;
 	let kind: ItemKind;
 	if (live) kind = 'live';
 	else if (series || episodeLabel) kind = 'episode';

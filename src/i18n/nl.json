@@ -14,6 +14,7 @@
 	"common.seeAll": "Alles bekijken",
 	"common.on": "aan",
 	"common.off": "uit",
+	"common.dismiss": "Verbergen",
 	"common.turnOn": "Aanzetten",
 	"common.turnOff": "Uitzetten",
 	"home.title": "Fijn je te zien",
@@ -274,5 +275,16 @@
 	"scores.sort": "Volgorde",
 	"scores.sortRelevance": "Meest relevant eerst",
 	"scores.sortScore": "Hoogste score eerst",
-	"scores.hidden": "{n} titels verborgen door het scorefilter"
+	"scores.hidden": "{n} titels verborgen door het scorefilter",
+	"settings.playback": "Afspelen",
+	"settings.keepPlaying": "Blijven afspelen als Quickwatch op de achtergrond staat",
+	"settings.keepPlayingHint": "Diensten (en hun advertenties) pauzeren of wachten normaal als het venster niet vooraan staat. Quickwatch pauzeert een dienst nog steeds als je die verlaat.",
+	"settings.blockAds": "Advertenties en trackers blokkeren",
+	"settings.blockAdsHint": "Blokkeert {n} advertentie- en trackingservers, zoals een adblocker in de browser (EasyList en de lijst van Peter Lowe, elke week bijgewerkt). Zet het uit voor een dienst bij Diensten als die niet wil afspelen.",
+	"services.blockAds": "Advertenties blokkeren",
+	"services.blockAdsHint": "Uitzetten als deze dienst niet afspeelt met geblokkeerde advertenties",
+	"provider.displayLinkBlack": "Zwart beeld met geluid? DisplayLink draait: zolang het het scherm opneemt voor je dock, verbergt macOS beveiligde video (Netflix, Canal+, Disney+…) op alle schermen en in alle apps. Sluit het af terwijl je op deze Mac kijkt.",
+	"provider.displayLinkQuit": "DisplayLink afsluiten tijdens het kijken",
+	"provider.displayLinkPaused": "DisplayLink is gepauzeerd: de schermen aan je dock blijven uit tot je het weer start. Start de video opnieuw als het beeld zwart blijft.",
+	"provider.displayLinkRestart": "DisplayLink weer starten"
 }

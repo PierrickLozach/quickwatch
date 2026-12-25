@@ -48,6 +48,30 @@ jobs:
       - name: Install
         run: npm ci --include=dev
 
+      # macOS: sign with Quickwatch's own certificate (always the same one),
+      # so the keychain keeps trusting the app after each update. Without a
+      # stable signature, macOS asks for the password again after every
+      # update before services like Netflix can play.
+      - name: Import the signing certificate (macOS)
+        if: matrix.os == 'macos-latest'
+        env:
+          CERT_P12: ${{ secrets.MACOS_SIGNING_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/quickwatch-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          IDENTITY="$(security find-identity -p codesigning "$KEYCHAIN" | awk '/Quickwatch Self-Signed/ {print $2; exit}')"
+          test -n "$IDENTITY"
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,3 +85,10 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+
+      - name: Check the macOS signature
+        if: matrix.os == 'macos-latest'
+        run: |
+          APP=$(find src-tauri/target -path '*bundle/macos/Quickwatch.app' -maxdepth 6 | head -1)
+          codesign --verify --deep --strict "$APP"
+          codesign -d -r- "$APP" 2>&1 | tee /dev/stderr | grep -q 'certificate leaf = H"62ecc72980a24f84c37c62578c89b5fd8dd0b31a"'

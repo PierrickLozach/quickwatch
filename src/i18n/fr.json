@@ -14,6 +14,7 @@
 	"common.seeAll": "Tout voir",
 	"common.on": "activé",
 	"common.off": "désactivé",
+	"common.dismiss": "Masquer",
 	"common.turnOn": "Activer",
 	"common.turnOff": "Désactiver",
 	"home.title": "Bon retour",
@@ -274,5 +275,16 @@
 	"scores.sort": "Ordre",
 	"scores.sortRelevance": "Les plus pertinents d'abord",
 	"scores.sortScore": "Les mieux notés d'abord",
-	"scores.hidden": "{n} titres masqués par le filtre de notes"
+	"scores.hidden": "{n} titres masqués par le filtre de notes",
+	"settings.playback": "Lecture",
+	"settings.keepPlaying": "Continuer la lecture quand Quickwatch est en arrière-plan",
+	"settings.keepPlayingHint": "Les services (et leurs publicités) se mettent normalement en pause ou attendent quand la fenêtre n'est pas au premier plan. Quickwatch met toujours un service en pause quand vous le quittez.",
+	"settings.blockAds": "Bloquer les publicités et les traceurs",
+	"settings.blockAdsHint": "Bloque {n} serveurs de publicité et de suivi, comme le bloqueur d'un navigateur (EasyList et la liste de Peter Lowe, mises à jour chaque semaine). Désactivez-le pour un service dans Services s'il refuse de lire.",
+	"services.blockAds": "Bloquer les pubs",
+	"services.blockAdsHint": "À désactiver si ce service refuse de lire quand ses publicités sont bloquées",
+	"provider.displayLinkBlack": "Image noire avec le son ? DisplayLink est lancé : tant qu'il capture l'écran pour votre dock, macOS masque les vidéos protégées (Netflix, Canal+, Disney+…) sur tous les écrans et dans toutes les applications. Quittez-le pendant que vous regardez sur ce Mac.",
+	"provider.displayLinkQuit": "Quitter DisplayLink pendant que je regarde",
+	"provider.displayLinkPaused": "DisplayLink est en pause : les écrans de votre dock sont éteints jusqu'à ce que vous le relanciez. Relancez la vidéo si l'image reste noire.",
+	"provider.displayLinkRestart": "Relancer DisplayLink"
 }

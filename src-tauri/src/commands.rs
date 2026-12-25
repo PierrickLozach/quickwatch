@@ -53,7 +53,10 @@ pub fn native_settings_set(
         let mut current = state.settings.lock();
         let changed = current.sdr_only != settings.sdr_only
             || current.stereo_only != settings.stereo_only
-            || current.user_agent != settings.user_agent;
+            || current.user_agent != settings.user_agent
+            || current.keep_playing != settings.keep_playing
+            || current.block_ads != settings.block_ads
+            || current.block_ads_except != settings.block_ads_except;
         *current = settings;
         changed
     };
@@ -292,6 +295,8 @@ pub struct AppInfo {
     /// macOS: the app sits where it cannot replace itself without a password
     /// (an app without an Apple Developer ID in /Applications).
     update_needs_password: bool,
+    /// Ad and tracking domains currently blocked.
+    adblock_domains: usize,
 }
 
 #[tauri::command]
@@ -302,9 +307,24 @@ pub fn app_info(webview: Webview, app: AppHandle) -> CmdResult<AppInfo> {
         platform: std::env::consts::OS,
         arch: std::env::consts::ARCH,
         webview: if cfg!(windows) { "WebView2" } else if cfg!(target_os = "macos") { "WKWebView" } else { "WebKitGTK" },
+        adblock_domains: app.state::<std::sync::Arc<crate::adblock::AdBlock>>().count(),
         update_needs_password: cfg!(target_os = "macos")
             && std::env::current_exe().map(|p| p.starts_with("/Applications/")).unwrap_or(false),
     })
+}
+
+/// Is DisplayLink Manager running (protected video goes black on macOS)?
+#[tauri::command]
+pub fn displaylink_status(webview: Webview) -> CmdResult<bool> {
+    ui_only(&webview)?;
+    Ok(crate::displaylink::running())
+}
+
+/// Quit or restart DisplayLink Manager (only when the user asks).
+#[tauri::command]
+pub fn displaylink_set(webview: Webview, running: bool) -> CmdResult<()> {
+    ui_only(&webview)?;
+    crate::displaylink::set_running(running)
 }
 
 #[cfg_attr(not(test), allow(dead_code))]
@@ -339,4 +359,6 @@ pub const COMMANDS: &[&str] = &[
     "update_check",
     "update_restart",
     "app_info",
+    "displaylink_status",
+    "displaylink_set",
 ];

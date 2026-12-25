@@ -29,6 +29,19 @@
 		await app.saveSettings();
 	}
 
+	/** Playback options need the services to reload (sign-ins are kept). */
+	async function savePlayback() {
+		await app.saveSettings(true);
+	}
+
+	function toggleAds(id: string) {
+		const except = new Set(app.settings.native.blockAdsExcept);
+		if (except.has(id)) except.delete(id);
+		else except.add(id);
+		app.settings.native.blockAdsExcept = [...except];
+		savePlayback();
+	}
+
 	function toggleProvider(id: string) {
 		const enabled = new Set(app.providerState.enabled);
 		if (enabled.has(id)) {
@@ -121,6 +134,20 @@
 			</label>
 		</div>
 
+		<h3 class="section">{app.t('settings.playback')}</h3>
+		<div class="card form">
+			<label class="check">
+				<input type="checkbox" bind:checked={app.settings.native.keepPlaying} onchange={savePlayback} />
+				<span>{app.t('settings.keepPlaying')}</span>
+			</label>
+			<small class="faint">{app.t('settings.keepPlayingHint')}</small>
+			<label class="check">
+				<input type="checkbox" bind:checked={app.settings.native.blockAds} onchange={savePlayback} />
+				<span>{app.t('settings.blockAds')}</span>
+			</label>
+			<small class="faint">{app.t('settings.blockAdsHint', { n: app.info.adblockDomains.toLocaleString(app.lang) })}</small>
+		</div>
+
 		<h3 class="section">{app.t('settings.updates')}</h3>
 		<div class="card form">
 			<label class="check">
@@ -160,6 +187,16 @@
 							{#if provider.cw} · {app.t('services.importsRow')}{/if}
 						</div>
 					</div>
+					{#if app.settings.native.blockAds && on}
+						<label class="ads" title={app.t('services.blockAdsHint')}>
+							<input
+								type="checkbox"
+								checked={!app.settings.native.blockAdsExcept.includes(provider.id)}
+								onchange={() => toggleAds(provider.id)}
+							/>
+							<span class="small">{app.t('services.blockAds')}</span>
+						</label>
+					{/if}
 					<button class="ghost" onclick={() => move(provider.id, -1)} disabled={index === 0} aria-label="↑">↑</button>
 					<button class="ghost" onclick={() => move(provider.id, 1)} disabled={index === app.providers.length - 1} aria-label="↓">↓</button>
 					{#if provider.custom}<button class="ghost" onclick={() => removeCustom(provider.id)}>{app.t('common.remove')}</button>{/if}
@@ -298,5 +335,11 @@
 		flex-wrap: wrap;
 		gap: 8px 18px;
 		margin-top: 8px;
+	}
+	.ads {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		white-space: nowrap;
 	}
 </style>

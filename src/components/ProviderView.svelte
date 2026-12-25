@@ -16,6 +16,30 @@
 		}
 	});
 
+	// macOS hides DRM video (black picture, sound plays) while DisplayLink
+	// captures the screen. Tell the user why, and offer to pause DisplayLink.
+	let displayLink = $state(false);
+	let displayLinkPaused = $state(false);
+	let displayLinkDismissed = $state(false);
+	let displayLinkError = $state('');
+	async function checkDisplayLink() {
+		if (app.info.platform !== 'macos') return;
+		displayLink = await api.displayLinkStatus().catch(() => false);
+	}
+	$effect(() => {
+		if (app.protectedPlaying[id]) checkDisplayLink();
+	});
+	async function pauseDisplayLink(on: boolean) {
+		displayLinkError = '';
+		try {
+			await api.displayLinkSet(on);
+			displayLinkPaused = !on;
+			setTimeout(checkDisplayLink, 2500);
+		} catch (e) {
+			displayLinkError = String(e);
+		}
+	}
+
 	function report() {
 		if (!area) return;
 		const r = area.getBoundingClientRect();
@@ -62,6 +86,19 @@
 				<button class="ghost small" onclick={() => api.openExternal(url)}>{app.t('provider.openInBrowser')}</button>
 			{/if}
 		</div>
+		{#if (displayLink && app.protectedPlaying[id] && !displayLinkDismissed) || displayLinkPaused}
+			<div class="banner" role="status">
+				{#if displayLinkPaused}
+					<span>{app.t('provider.displayLinkPaused')}</span>
+					<button onclick={() => pauseDisplayLink(true)}>{app.t('provider.displayLinkRestart')}</button>
+				{:else}
+					<span>{app.t('provider.displayLinkBlack')}</span>
+					<button onclick={() => pauseDisplayLink(false)}>{app.t('provider.displayLinkQuit')}</button>
+					<button class="ghost" onclick={() => (displayLinkDismissed = true)}>{app.t('common.dismiss')}</button>
+				{/if}
+				{#if displayLinkError}<span class="error">{displayLinkError}</span>{/if}
+			</div>
+		{/if}
 		<div class="area" bind:this={area}>
 			<p class="faint loading">{app.t('provider.loading', { service: provider.name })}</p>
 		</div>
@@ -69,6 +106,24 @@
 {/if}
 
 <style>
+	.banner {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 12px;
+		background: #3b2f0b;
+		color: #ffe7a3;
+		font-size: 13px;
+		border-bottom: 1px solid var(--line);
+		flex: none;
+	}
+	.banner span {
+		flex: 1;
+	}
+	.banner button {
+		flex: none;
+		padding: 4px 10px;
+	}
 	.wrap {
 		display: flex;
 		flex-direction: column;

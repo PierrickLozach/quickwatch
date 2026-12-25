@@ -34,6 +34,7 @@ export interface AppInfo {
 	arch: string;
 	webview: string;
 	updateNeedsPassword: boolean;
+	adblockDomains: number;
 }
 
 function spec(provider: Provider) {
@@ -62,6 +63,8 @@ export const api = {
 	cinema: (on: boolean) => invoke<void>('browser_cinema', { on }),
 	probe: (provider?: string | null) => invoke<PlaybackProbe>('browser_probe', { provider: provider ?? null }),
 	openExternal: (url: string, edge = false) => invoke<void>('open_external', { url, edge }),
+	displayLinkStatus: () => invoke<boolean>('displaylink_status'),
+	displayLinkSet: (running: boolean) => invoke<void>('displaylink_set', { running }),
 
 	displays: () => invoke<DisplayInfo[]>('display_list'),
 	applyMode: (displayId: string, mode: DisplayMode, scope: Scope, force = false) =>

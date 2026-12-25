@@ -1,8 +1,10 @@
 //! Quickwatch: every streaming service in one window, for macOS and Windows.
 
+mod adblock;
 mod browser;
 mod commands;
 mod display;
+mod displaylink;
 mod social;
 mod state;
 mod store;
@@ -78,6 +80,11 @@ pub fn run() {
             app.manage(Watchdog::default());
             restore_native_state(app, &store);
             app.manage(store);
+            let adblock = Arc::new(adblock::AdBlock::new(app.path().app_data_dir()?));
+            app.manage(adblock.clone());
+            adblock.spawn_refresh(app.handle().clone());
+            #[cfg(target_os = "macos")]
+            adblock::macos::compile(app.handle(), &adblock);
             let browser = Arc::new(Browser::default());
             app.manage(browser.clone());
             app.manage(Arc::new(Social::new()));
@@ -152,6 +159,8 @@ pub fn run() {
             commands::update_check,
             commands::update_restart,
             commands::app_info,
+            commands::displaylink_status,
+            commands::displaylink_set,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Quickwatch");

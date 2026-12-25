@@ -14,6 +14,7 @@
 	"common.seeAll": "Vedi tutto",
 	"common.on": "attivo",
 	"common.off": "disattivato",
+	"common.dismiss": "Nascondi",
 	"common.turnOn": "Attiva",
 	"common.turnOff": "Disattiva",
 	"home.title": "Che bello rivederti",
@@ -274,5 +275,16 @@
 	"scores.sort": "Ordine",
 	"scores.sortRelevance": "Più pertinenti prima",
 	"scores.sortScore": "Voto migliore prima",
-	"scores.hidden": "{n} titoli nascosti dal filtro dei voti"
+	"scores.hidden": "{n} titoli nascosti dal filtro dei voti",
+	"settings.playback": "Riproduzione",
+	"settings.keepPlaying": "Continua la riproduzione quando Quickwatch è in secondo piano",
+	"settings.keepPlayingHint": "I servizi (e la loro pubblicità) di solito si mettono in pausa o attendono quando la finestra non è in primo piano. Quickwatch mette comunque in pausa un servizio quando lo lasci.",
+	"settings.blockAds": "Blocca pubblicità e tracker",
+	"settings.blockAdsHint": "Blocca {n} server pubblicitari e di tracciamento, come il blocco annunci di un browser (EasyList e l'elenco di Peter Lowe, aggiornati ogni settimana). Disattivalo per un servizio in Servizi se rifiuta di riprodurre.",
+	"services.blockAds": "Blocca pubblicità",
+	"services.blockAdsHint": "Disattiva se questo servizio rifiuta di riprodurre con la pubblicità bloccata",
+	"provider.displayLinkBlack": "Immagine nera con l'audio? DisplayLink è attivo: mentre cattura lo schermo per il tuo dock, macOS nasconde i video protetti (Netflix, Canal+, Disney+…) su tutti gli schermi e in tutte le app. Chiudilo mentre guardi su questo Mac.",
+	"provider.displayLinkQuit": "Chiudi DisplayLink mentre guardo",
+	"provider.displayLinkPaused": "DisplayLink è in pausa: gli schermi del dock restano spenti finché non lo riavvii. Riavvia il video se l'immagine resta nera.",
+	"provider.displayLinkRestart": "Riavvia DisplayLink"
 }
