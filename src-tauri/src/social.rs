@@ -185,9 +185,6 @@ impl Social {
                 )
             });
             eprintln!("[qw] reddit {url} -> {summary:?}");
-            if let Some(first) = best.as_ref().and_then(|v| v.get("comments")).and_then(|c| c.as_array()).and_then(|a| a.get(1)) {
-                eprintln!("[qw] reddit sample comment {}", first.to_string().chars().take(600).collect::<String>());
-            }
         }
         best.ok_or_else(|| "nothing could be read on this page".into())
     }

@@ -1,6 +1,6 @@
 [package]
 name = "quickwatch"
-version = "1.0.0"
+version = "1.0.1"
 description = "Quickwatch - all your streaming services in one app"
 authors = ["Pierrick Lozach"]
 license = "GPL-3.0-or-later"

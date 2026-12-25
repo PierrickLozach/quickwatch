@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-25)
+
+- Less verbose debug log when reading Reddit (only with QW_DEBUG=1).
+- First update delivered by the automatic updater.
+
 ## 1.0.0 (2026-12-25)
 
 First release, for macOS and Windows.
