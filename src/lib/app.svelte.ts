@@ -8,11 +8,13 @@ import { allProviders, defaultProviderState, enabledProviders } from './provider
 import { profileFor, rankCandidates, rankContinueWatching, seedsFor, type Recommendation } from './recommend';
 import { aggregate, gatherMentions, resolvePicks } from './social';
 import { applyScores, DEFAULT_SCORES, serverFilter } from './scores';
-import { applySnapshot, continueWatching, emptyLibrary, mergeProviderQueue, resumePosition } from './tracking';
+import { applyLocalPlayback, applySnapshot, continueWatching, emptyLibrary, mergeProviderQueue, resumePosition, SOURCES_PROVIDER, type LocalPlayback } from './tracking';
 import type {
 	CommunityPick,
 	DisplayEvent,
+	FormatRules,
 	Library,
+	NativeSettings,
 	Offer,
 	PlayerSnapshot,
 	Provider,
@@ -28,6 +30,8 @@ export type View =
 	| { name: 'search'; query: string }
 	| { name: 'provider'; id: string }
 	| { name: 'settings'; tab?: string }
+	| { name: 'sources' }
+	| { name: 'player'; title: string; url: string; ext?: string | null; userAgent?: string; local?: { shareId: string; path: string }; live?: boolean; key?: string; resumeAt?: number }
 	| { name: 'history' }
 	| { name: 'community' }
 	| { name: 'onboarding' };
@@ -38,12 +42,26 @@ export function defaultSettings(): Settings {
 		language: 'auto',
 		country: systemCountry(),
 		onboarded: false,
-		native: { sdrOnly: false, stereoOnly: false, keepAwake: true, autoUpdate: true, userAgent: '', keepPlaying: true, blockAds: true, blockAdsExcept: [...ADBLOCK_REFUSED] },
+		native: { sdrOnly: false, stereoOnly: false, formats: defaultFormats(), proxies: {}, keepAwake: true, autoUpdate: true, userAgent: '', keepPlaying: true, blockAds: true, blockAdsExcept: [...ADBLOCK_REFUSED] },
 		display: { lock: null },
 		recommendations: { timeAware: true, social: true, socialLanguages: [] },
 		showRentals: false,
 		scores: { ...DEFAULT_SCORES }
 	};
+}
+
+/** 1.0.x had two switches; 1.1 has format rules. */
+export function migrateNative(native: NativeSettings): NativeSettings {
+	const formats = native.formats ?? defaultFormats();
+	const video = { ...defaultFormats().video, ...(formats.video ?? {}) };
+	const audio = { ...defaultFormats().audio, ...(formats.audio ?? {}) };
+	if (native.sdrOnly && video.range === 'auto') video.range = 'sdr';
+	if (native.stereoOnly && audio.format === 'auto') audio.format = 'stereo';
+	return { ...native, sdrOnly: false, stereoOnly: false, formats: { video, audio } };
+}
+
+export function defaultFormats(): FormatRules {
+	return { video: { maxHeight: 0, range: 'auto', codecs: [] }, audio: { format: 'auto' } };
 }
 
 /** Services that refuse to play when their ads are blocked (tested: france.tv). */
@@ -126,7 +144,7 @@ class AppStore {
 			this.settings = {
 				...defaultSettings(),
 				...settings,
-				native: { ...defaultSettings().native, ...settings.native },
+				native: migrateNative({ ...defaultSettings().native, ...settings.native }),
 				scores: { ...DEFAULT_SCORES, ...(settings.scores ?? {}) }
 			};
 		if (providers) this.providerState = providers;
@@ -218,7 +236,30 @@ class AppStore {
 		}
 	}
 
+	/** Progress from the built-in player (IPTV VOD, files on shares). */
+	recordLocalPlayback(p: LocalPlayback) {
+		if (applyLocalPlayback(this.library, p, Date.now())) this.saveLibrary(3000);
+	}
+
+	/** Open the built-in player (IPTV, network shares). */
+	play(view: Extract<View, { name: 'player' }>) {
+		this.go(view);
+	}
+
 	async openItem(item: WatchItem) {
+		if (item.providerId === SOURCES_PROVIDER && item.local) {
+			this.play({
+				name: 'player',
+				title: item.title,
+				url: item.local.url,
+				ext: item.local.ext,
+				userAgent: item.local.userAgent,
+				local: item.local.share,
+				key: item.key.slice(SOURCES_PROVIDER.length + 1),
+				resumeAt: item.finished ? 0 : Math.max(0, item.position - 5)
+			});
+			return;
+		}
 		const provider = this.provider(item.providerId);
 		if (!provider) return;
 		const position = resumePosition(item, provider);

@@ -196,6 +196,23 @@
 		}
 	}
 
+	const VIDEO_CODECS = ['avc', 'hevc', 'av1', 'vp9'] as const;
+	function activeCodecs(): string[] {
+		const list = app.settings.native.formats.video.codecs;
+		return list.length ? list : [...VIDEO_CODECS];
+	}
+	function codecOn(c: string) {
+		return activeCodecs().includes(c);
+	}
+	function toggleCodec(c: string) {
+		const set = new Set(activeCodecs());
+		if (set.has(c)) set.delete(c);
+		else set.add(c);
+		// All four ticked is the same as "no rule".
+		app.settings.native.formats.video.codecs = set.size === VIDEO_CODECS.length ? [] : VIDEO_CODECS.filter((x) => set.has(x));
+		savePlayback();
+	}
+
 	async function savePlayback() {
 		await app.saveSettings(true);
 		message = { text: app.t('display.playbackSaved'), kind: 'ok' };
@@ -352,16 +369,46 @@
 
 <section class="card form">
 	<h2>{app.t('display.signal')}</h2>
-	<label class="check">
-		<input type="checkbox" bind:checked={app.settings.native.sdrOnly} onchange={savePlayback} />
-		<span>{app.t('display.sdrOnly')}</span>
+	<p class="muted small">{app.t('formats.intro')}</p>
+	<label>
+		<span>{app.t('formats.maxHeight')}</span>
+		<select bind:value={app.settings.native.formats.video.maxHeight} onchange={savePlayback}>
+			{#each [0, 2160, 1440, 1080, 720, 480] as h}<option value={h}>{h === 0 ? app.t('formats.noLimit') : h === 2160 ? '2160p (4K)' : `${h}p`}</option>{/each}
+		</select>
 	</label>
-	<small class="faint">{app.t('display.sdrOnlyHint')}</small>
-	<label class="check">
-		<input type="checkbox" bind:checked={app.settings.native.stereoOnly} onchange={savePlayback} />
-		<span>{app.t('display.stereoOnly')}</span>
+	<label>
+		<span>{app.t('formats.range')}</span>
+		<select bind:value={app.settings.native.formats.video.range} onchange={savePlayback}>
+			{#each ['auto', 'sdr', 'hdr10', 'hdr10plus', 'dolbyvision'] as r}<option value={r}>{app.t(`formats.range.${r}`)}</option>{/each}
+		</select>
+		<small class="faint">{app.t(`formats.rangeHint.${app.settings.native.formats.video.range}`)}</small>
 	</label>
-	<small class="faint">{app.t('display.stereoOnlyHint')}</small>
+	<fieldset>
+		<legend>{app.t('formats.codecs')}</legend>
+		{#each VIDEO_CODECS as c}
+			<label class="check inline">
+				<input
+					type="checkbox"
+					checked={codecOn(c)}
+					disabled={codecOn(c) && activeCodecs().length === 1}
+					onchange={() => toggleCodec(c)}
+				/>
+				<span>{app.t(`formats.codec.${c}`)}</span>
+			</label>
+		{/each}
+		<small class="faint">{app.t('formats.codecsHint')}</small>
+	</fieldset>
+	<label>
+		<span>{app.t('formats.audio')}</span>
+		<select bind:value={app.settings.native.formats.audio.format} onchange={savePlayback}>
+			{#each ['auto', 'stereo', '5.1', '7.1', 'atmos'] as a}<option value={a}>{app.t(`formats.audio.${a}`)}</option>{/each}
+		</select>
+		<small class="faint">{app.t(`formats.audioHint.${app.settings.native.formats.audio.format}`)}</small>
+	</label>
+	{#if app.settings.native.formats.audio.format !== 'auto' && app.settings.native.formats.audio.format !== 'stereo'}
+		<small class="faint">{app.t(app.info.platform === 'windows' ? 'formats.speakersWindows' : 'formats.speakersMac')}</small>
+	{/if}
+	<small class="faint">{app.t('formats.reload')}</small>
 	<small class="faint">{app.t('display.noExclusive')}</small>
 </section>
 
@@ -384,8 +431,7 @@
 			</div>
 			<div><strong>{app.t('display.probeScreen')}</strong>
 				<span class="pill" class:warn={probe.result.hdrScreen}>{probe.result.hdrScreen ? app.t('display.probeHdrYes') : app.t('display.probeHdrNo')}</span>
-				{#if probe.result.filters.sdrOnly}<span class="pill ok">{app.t('display.probeSdrFilter')}</span>{/if}
-				{#if probe.result.filters.stereoOnly}<span class="pill ok">{app.t('display.probeStereoFilter')}</span>{/if}
+				{#if probe.result.filters.active}<span class="pill ok">{app.t('formats.probeActive')}</span>{/if}
 			</div>
 			<small class="faint">{probe.result.userAgent}</small>
 		</div>
@@ -530,5 +576,25 @@
 	}
 	.nowrap {
 		white-space: nowrap;
+	}
+	fieldset {
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		padding: 8px 12px 10px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		align-items: center;
+	}
+	legend {
+		font-size: 13px;
+		color: var(--fg-2);
+		padding: 0 4px;
+	}
+	.inline {
+		display: inline-flex;
+	}
+	fieldset small {
+		flex-basis: 100%;
 	}
 </style>

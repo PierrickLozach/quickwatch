@@ -4,6 +4,9 @@ mod adblock;
 mod browser;
 mod commands;
 mod display;
+mod media;
+mod smb;
+mod sources;
 mod displaylink;
 mod social;
 mod state;
@@ -87,6 +90,8 @@ pub fn run() {
             adblock.spawn_refresh(app.handle().clone());
             #[cfg(target_os = "macos")]
             adblock::macos::compile(app.handle(), &adblock);
+            app.manage(Arc::new(media::MediaServer::start()?));
+            app.manage(Arc::new(sources::Shares::default()));
             let browser = Arc::new(Browser::default());
             app.manage(browser.clone());
             app.manage(Arc::new(Social::new()));
@@ -168,6 +173,15 @@ pub fn run() {
             commands::app_info,
             commands::displaylink_status,
             commands::displaylink_set,
+            sources::source_fetch,
+            sources::source_stream_url,
+            sources::smb_connect,
+            sources::smb_list,
+            sources::smb_file_url,
+            sources::smb_disconnect,
+            sources::external_player_name,
+            sources::open_in_external_player,
+            sources::proxy_test,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Quickwatch");

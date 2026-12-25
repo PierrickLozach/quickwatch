@@ -7,6 +7,7 @@
 	const nav = [
 		{ name: 'home', icon: '⌂', label: 'nav.home' },
 		{ name: 'community', icon: '✦', label: 'nav.community' },
+		{ name: 'sources', icon: '▤', label: 'nav.sources' },
 		{ name: 'history', icon: '◷', label: 'nav.history' },
 		{ name: 'settings', icon: '⚙', label: 'nav.settings' }
 	] as const;

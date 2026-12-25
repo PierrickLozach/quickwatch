@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-smb-list"
+description = "Enables the smb_list command without any pre-configured scope."
+commands.allow = ["smb_list"]
+
+[[permission]]
+identifier = "deny-smb-list"
+description = "Denies the smb_list command without any pre-configured scope."
+commands.deny = ["smb_list"]

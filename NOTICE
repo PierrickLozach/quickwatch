@@ -17,6 +17,9 @@ Lowe's ad server list (https://pgl.yoyo.org/adservers/, free for
 non-commercial use), bundled in src-tauri/scripts/adblock-domains.txt and
 refreshed weekly from those sites.
 
+The built-in player uses hls.js (Apache-2.0, (C) Dailymotion and contributors)
+and mpegts.js (Apache-2.0, (C) xqq and contributors).
+
 Catalogue data comes from JustWatch. Community picks come from public pages of
 Reddit and Lemmy. Netflix, Canal+ and the other service names are trademarks of
 their owners; Quickwatch is not affiliated with them.

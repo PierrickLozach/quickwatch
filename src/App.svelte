@@ -8,6 +8,8 @@
 	import Settings from './components/Settings.svelte';
 	import History from './components/History.svelte';
 	import Community from './components/Community.svelte';
+	import Sources from './components/Sources.svelte';
+	import Player from './components/Player.svelte';
 	import Onboarding from './components/Onboarding.svelte';
 	import CommandPalette from './components/CommandPalette.svelte';
 	import UpdateBanner from './components/UpdateBanner.svelte';
@@ -62,6 +64,12 @@
 				<History />
 			{:else if app.view.name === 'community'}
 				<Community />
+			{:else if app.view.name === 'sources'}
+				<Sources />
+			{:else if app.view.name === 'player'}
+				{#key app.view.url + (app.view.local?.path ?? '')}
+					<Player {...app.view} />
+				{/key}
 			{/if}
 		</main>
 	</div>

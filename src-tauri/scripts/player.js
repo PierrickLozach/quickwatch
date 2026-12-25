@@ -11,7 +11,7 @@
  *   the app reads __QW.poll() itself, so pages get no access to it.
  *
  * The app replaces the configuration marker below with a JSON object:
- *   { providerId, hosts: [...], sdrOnly, stereoOnly }
+ *   { providerId, hosts: [...], formats: {video, audio}, keepPlaying }
  */
 (() => {
 	const CFG = /*QW_CONFIG*/ null;
@@ -31,39 +31,12 @@
 		CFG.hosts.some((allowed) => host === allowed || host.endsWith('.' + allowed));
 
 	// ---------------------------------------------------------------------
-	// 1. Capability filters (SDR only / stereo only)
+	// 1. Format rules (video resolution, dynamic range, codecs, audio)
+	//    The rules themselves are in formats.js.
 	// ---------------------------------------------------------------------
 
-	const codecsOf = (type) => {
-		const match = /codecs\s*=\s*"?([^";]+)"?/i.exec(String(type || ''));
-		return match ? match[1].split(',').map((codec) => codec.trim().toLowerCase()) : [];
-	};
-
-	// Dolby Vision, HEVC Main10, and AV1/VP9 strings that declare PQ or HLG.
-	const isHdrCodec = (codec) => {
-		if (/^(dvh1|dvhe|dav1|dva1|dvav)\b/.test(codec)) {
-			return true;
-		}
-		if (/^(hev1|hvc1)\.2\./.test(codec)) {
-			return true;
-		}
-		const parts = codec.split('.');
-		if ((parts[0] === 'av01' || parts[0] === 'vp09') && parts.length >= 7) {
-			return parts[6] === '16' || parts[6] === '18';
-		}
-		return false;
-	};
-
-	const isMultichannelCodec = (codec) =>
-		/^(ec-3|ac-3|ac-4|eac3|ac3|mhm1|mha1|dtsc|dtse|dtsh|dtsl|dtsx|opus\..*\.6)/.test(codec);
-
-	const blockedType = (type) => {
-		const codecs = codecsOf(type);
-		return codecs.some(
-			(codec) => (CFG.sdrOnly && isHdrCodec(codec)) || (CFG.stereoOnly && isMultichannelCodec(codec))
-		);
-	};
-
+	const RULES = globalThis.__qwFormatRules ? globalThis.__qwFormatRules(CFG.formats || {}) : null;
+	const blockedType = (type) => Boolean(RULES && RULES.typeBlocked(type));
 	const unsupported = () => ({ supported: false, smooth: false, powerEfficient: false });
 
 	const wrapIsTypeSupported = (Source) => {
@@ -74,7 +47,7 @@
 		Source.isTypeSupported = (type) => (blockedType(type) ? false : original(type));
 	};
 
-	if (CFG.sdrOnly || CFG.stereoOnly) {
+	if (RULES && RULES.active) {
 		wrapIsTypeSupported(globalThis.MediaSource);
 		wrapIsTypeSupported(globalThis.ManagedMediaSource);
 		wrapIsTypeSupported(globalThis.WebKitMediaSource);
@@ -87,36 +60,30 @@
 		const capabilities = navigator.mediaCapabilities;
 		if (capabilities && typeof capabilities.decodingInfo === 'function') {
 			const decodingInfo = capabilities.decodingInfo.bind(capabilities);
-			capabilities.decodingInfo = (config) => {
-				const video = config && config.video;
-				const audio = config && config.audio;
-				if (CFG.sdrOnly && video) {
-					const hdr =
-						['pq', 'hlg'].includes(String(video.transferFunction || '').toLowerCase()) ||
-						String(video.colorGamut || '').toLowerCase() === 'rec2020' ||
-						Boolean(video.hdrMetadataType) ||
-						blockedType(video.contentType);
-					if (hdr) {
-						return Promise.resolve(unsupported());
-					}
-				}
-				if (CFG.stereoOnly && audio) {
-					const channels = parseFloat(audio.channels);
-					if ((Number.isFinite(channels) && channels > 2) || blockedType(audio.contentType)) {
-						return Promise.resolve(unsupported());
-					}
-				}
-				return decodingInfo(config);
-			};
+			capabilities.decodingInfo = (config) =>
+				RULES.decodingBlocked(config) ? Promise.resolve(unsupported()) : decodingInfo(config);
 		}
 
-		if (CFG.sdrOnly && typeof window.matchMedia === 'function') {
+		if (typeof window.matchMedia === 'function') {
 			const matchMedia = window.matchMedia.bind(window);
-			window.matchMedia = (query) =>
-				/(video-)?dynamic-range\s*:\s*high|color-gamut\s*:\s*rec2020/i.test(String(query))
-					? matchMedia('not all')
-					: matchMedia(query);
+			window.matchMedia = (query) => (RULES.mediaQueryBlocked(query) ? matchMedia('not all') : matchMedia(query));
 		}
+
+		// A smaller reported screen keeps services from choosing a larger picture.
+		try {
+			const cap = RULES.screenCap(window.screen.width * (window.devicePixelRatio || 1), window.screen.height * (window.devicePixelRatio || 1));
+			if (cap) {
+				const ratio = window.devicePixelRatio || 1;
+				for (const [name, value] of [
+					['width', cap.width / ratio],
+					['height', cap.height / ratio],
+					['availWidth', cap.width / ratio],
+					['availHeight', cap.height / ratio]
+				]) {
+					Object.defineProperty(Screen.prototype, name, { configurable: true, get: () => Math.round(value) });
+				}
+			}
+		} catch (_) {}
 
 		if (typeof navigator.requestMediaKeySystemAccess === 'function') {
 			const request = navigator.requestMediaKeySystemAccess.bind(navigator);
@@ -138,9 +105,7 @@
 					})
 					.filter(Boolean);
 				if (Array.isArray(configs) && configs.length && !filtered.length) {
-					return Promise.reject(
-						new DOMException('Unsupported configuration', 'NotSupportedError')
-					);
+					return Promise.reject(new DOMException('Unsupported configuration', 'NotSupportedError'));
 				}
 				return request(keySystem, filtered);
 			};
@@ -573,7 +538,7 @@
 						aac: can('audio/mp4; codecs="mp4a.40.2"'),
 						eac3: can('audio/mp4; codecs="ec-3"')
 					},
-					filters: { sdrOnly: CFG.sdrOnly, stereoOnly: CFG.stereoOnly },
+					filters: { formats: CFG.formats || null, active: Boolean(RULES && RULES.active) },
 					userAgent: navigator.userAgent
 				});
 				probeState.running = false;

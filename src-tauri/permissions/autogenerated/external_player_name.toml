@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-external-player-name"
+description = "Enables the external_player_name command without any pre-configured scope."
+commands.allow = ["external_player_name"]
+
+[[permission]]
+identifier = "deny-external-player-name"
+description = "Denies the external_player_name command without any pre-configured scope."
+commands.deny = ["external_player_name"]

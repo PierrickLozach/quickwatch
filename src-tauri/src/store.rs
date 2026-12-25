@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use parking_lot::Mutex;
 
-pub const DOCUMENTS: &[&str] = &["settings", "library", "providers", "social-cache", "display-log"];
+pub const DOCUMENTS: &[&str] = &["settings", "library", "providers", "social-cache", "display-log", "sources"];
 const MAX_DOCUMENT_BYTES: usize = 8 * 1024 * 1024;
 
 pub struct Store {
@@ -68,6 +68,13 @@ fn read_json(path: &Path) -> Result<Option<serde_json::Value>, String> {
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let tmp = path.with_extension("json.tmp");
     {
+        // Only the user can read the documents (sources hold passwords).
+        #[cfg(unix)]
+        let mut file = {
+            use std::os::unix::fs::OpenOptionsExt;
+            fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp)?
+        };
+        #[cfg(not(unix))]
         let mut file = fs::File::create(&tmp)?;
         file.write_all(bytes)?;
         file.sync_all()?;

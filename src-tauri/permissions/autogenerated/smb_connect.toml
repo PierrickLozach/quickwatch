@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-smb-connect"
+description = "Enables the smb_connect command without any pre-configured scope."
+commands.allow = ["smb_connect"]
+
+[[permission]]
+identifier = "deny-smb-connect"
+description = "Denies the smb_connect command without any pre-configured scope."
+commands.deny = ["smb_connect"]

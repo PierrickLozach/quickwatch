@@ -34,6 +34,15 @@ fn main() {
         "app_info",
         "displaylink_status",
         "displaylink_set",
+        "source_fetch",
+        "source_stream_url",
+        "smb_connect",
+        "smb_list",
+        "smb_file_url",
+        "smb_disconnect",
+        "external_player_name",
+        "open_in_external_player",
+        "proxy_test",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

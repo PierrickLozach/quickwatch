@@ -56,6 +56,8 @@ export interface WatchItem {
 	jwId?: string | null;
 	objectType?: 'MOVIE' | 'SHOW' | null;
 	hidden?: boolean;
+	/** Played in Quickwatch's own player (IPTV, network share). */
+	local?: { url: string; ext?: string | null; userAgent?: string; share?: { shareId: string; path: string } } | null;
 }
 
 export interface WatchSession {
@@ -207,12 +209,23 @@ export interface UpdateStatus {
 	lastCheck: number | null;
 }
 
+export type DynamicRange = 'auto' | 'sdr' | 'hdr10' | 'hdr10plus' | 'dolbyvision';
+export type AudioFormat = 'auto' | 'stereo' | '5.1' | '7.1' | 'atmos';
+export interface FormatRules {
+	video: { maxHeight: 0 | 480 | 720 | 1080 | 1440 | 2160; range: DynamicRange; codecs: Array<'avc' | 'hevc' | 'av1' | 'vp9'> };
+	audio: { format: AudioFormat };
+}
+
 export interface NativeSettings {
+	/** Replaced by formats (kept to read settings from 1.0.x). */
 	sdrOnly: boolean;
 	stereoOnly: boolean;
+	formats: FormatRules;
 	keepAwake: boolean;
 	autoUpdate: boolean;
 	userAgent: string;
+	/** Service id -> "socks5://host:port" or "http://host:port". */
+	proxies: Record<string, string>;
 	keepPlaying: boolean;
 	blockAds: boolean;
 	blockAdsExcept: string[];

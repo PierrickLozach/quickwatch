@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-smb-file-url"
+description = "Enables the smb_file_url command without any pre-configured scope."
+commands.allow = ["smb_file_url"]
+
+[[permission]]
+identifier = "deny-smb-file-url"
+description = "Denies the smb_file_url command without any pre-configured scope."
+commands.deny = ["smb_file_url"]

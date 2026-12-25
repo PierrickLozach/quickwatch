@@ -3,7 +3,9 @@
   "identifier": "ui",
   "description": "The app's own interface. Streaming service pages get no capability at all.",
   "local": true,
-  "webviews": ["ui"],
+  "webviews": [
+    "ui"
+  ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
@@ -38,6 +40,15 @@
     "allow-update-restart",
     "allow-app-info",
     "allow-displaylink-status",
-    "allow-displaylink-set"
+    "allow-displaylink-set",
+    "allow-source-fetch",
+    "allow-source-stream-url",
+    "allow-smb-connect",
+    "allow-smb-list",
+    "allow-smb-file-url",
+    "allow-smb-disconnect",
+    "allow-external-player-name",
+    "allow-open-in-external-player",
+    "allow-proxy-test"
   ]
 }

@@ -21,7 +21,7 @@ export interface PlaybackProbe {
 		drm: { fairplay: boolean; playreadyHardware: boolean; playready: boolean; widevine: boolean };
 		hdrScreen: boolean;
 		codecs: Record<string, boolean>;
-		filters: { sdrOnly: boolean; stereoOnly: boolean };
+		filters: { formats: unknown; active: boolean };
 		userAgent: string;
 	};
 }
@@ -64,6 +64,19 @@ export const api = {
 	probe: (provider?: string | null) => invoke<PlaybackProbe>('browser_probe', { provider: provider ?? null }),
 	openExternal: (url: string, edge = false) => invoke<void>('open_external', { url, edge }),
 	displayLinkStatus: () => invoke<boolean>('displaylink_status'),
+
+	sourceFetch: (url: string, userAgent?: string) => invoke<string>('source_fetch', { url, userAgent: userAgent || null }),
+	streamUrl: (url: string, userAgent?: string) => invoke<string>('source_stream_url', { url, userAgent: userAgent || null }),
+	smbConnect: (id: string, share: { server: string; share: string; username: string; password: string }) =>
+		invoke<{ root: string }>('smb_connect', { id, share }),
+	smbList: (id: string, path: string) =>
+		invoke<Array<{ name: string; path: string; dir: boolean; size: number; modified: number }>>('smb_list', { id, path }),
+	smbFileUrl: (id: string, path: string) => invoke<string>('smb_file_url', { id, path }),
+	smbDisconnect: (id: string) => invoke<void>('smb_disconnect', { id }),
+	externalPlayerName: () => invoke<string | null>('external_player_name'),
+	openExternalPlayer: (target: { url?: string; shareId?: string; path?: string }) =>
+		invoke<void>('open_in_external_player', { url: target.url ?? null, shareId: target.shareId ?? null, path: target.path ?? null }),
+	proxyTest: (proxy: string) => invoke<{ ip: string; country: string }>('proxy_test', { proxy }),
 	displayLinkSet: (running: boolean) => invoke<void>('displaylink_set', { running }),
 
 	displays: () => invoke<DisplayInfo[]>('display_list'),

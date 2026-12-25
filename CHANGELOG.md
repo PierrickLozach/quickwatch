@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+- **Video and audio formats**, set once for every service: maximum picture size (480p to 4K),
+  dynamic range (SDR, HDR10, HDR10+, Dolby Vision or automatic), allowed video codecs (H.264,
+  HEVC, AV1, VP9) and audio format (stereo, 5.1, 7.1, Atmos or automatic). Replaces the two
+  "SDR only" / "stereo only" switches; their choice is kept.
+- **My sources**: IPTV (Xtream Codes accounts and M3U playlists: live TV, films, series) and
+  network shares (SMB, on macOS and Windows), played in a built-in player with resume, or in
+  IINA / VLC / mpv for formats web engines cannot decode (MKV, AVI, DTS, TrueHD).
+- **VPN / proxy per service** (SOCKS5 or HTTP, e.g. Cloudflare WARP's free local proxy), with a
+  test that shows the address and country you appear from. Other services stay direct.
+- **14 more services**: Molotov, Pluto TV, TV5MONDEplus, Rakuten TV, MUBI, LaCinetek, Sooner,
+  INA madelen, ADN, hayu, Plex, DAZN, RMC Sport, Twitch.
+- macOS 14 (Sonoma) or later is now required (needed for per-service proxies).
+
 ## 1.0.4 (2026-12-25)
 
 - macOS: no more keychain password window. WebKit kept the key that protects sites' stored

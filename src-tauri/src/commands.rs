@@ -51,12 +51,12 @@ pub fn native_settings_set(
     ui_only(&webview)?;
     let changed_playback = {
         let mut current = state.settings.lock();
-        let changed = current.sdr_only != settings.sdr_only
-            || current.stereo_only != settings.stereo_only
+        let changed = current.effective_formats() != settings.effective_formats()
             || current.user_agent != settings.user_agent
             || current.keep_playing != settings.keep_playing
             || current.block_ads != settings.block_ads
-            || current.block_ads_except != settings.block_ads_except;
+            || current.block_ads_except != settings.block_ads_except
+            || current.proxies != settings.proxies;
         *current = settings;
         changed
     };
@@ -361,4 +361,13 @@ pub const COMMANDS: &[&str] = &[
     "app_info",
     "displaylink_status",
     "displaylink_set",
+    "source_fetch",
+    "source_stream_url",
+    "smb_connect",
+    "smb_list",
+    "smb_file_url",
+    "smb_disconnect",
+    "external_player_name",
+    "open_in_external_player",
+    "proxy_test",
 ];

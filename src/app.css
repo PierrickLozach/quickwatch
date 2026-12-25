@@ -225,3 +225,29 @@ h3 {
 		animation: none !important;
 	}
 }
+
+/* Forms (settings, sources): one field per line, label above. */
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	max-width: 760px;
+}
+.form label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.form label > span {
+	color: var(--fg-2);
+	font-size: 13px;
+}
+.form label.check {
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+}
+.form label.check > span {
+	color: var(--fg);
+	font-size: 14px;
+}

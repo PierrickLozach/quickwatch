@@ -212,9 +212,49 @@ function findOpenSession(library: Library, key: string, now: number) {
 const DAY = 86_400_000;
 
 /** The Continue Watching row: unfinished titles plus recently finished episodes (next one). */
+/** Items played in Quickwatch's own player (IPTV, shares) use this provider id. */
+export const SOURCES_PROVIDER = 'sources';
+
+export interface LocalPlayback {
+	key: string;
+	title: string;
+	position: number;
+	duration: number;
+	finished: boolean;
+	url: string;
+	ext?: string | null;
+	userAgent?: string;
+	local?: { shareId: string; path: string };
+}
+
+/** Record progress from the built-in player. */
+export function applyLocalPlayback(library: Library, p: LocalPlayback, now: number): boolean {
+	if (!p.key || !Number.isFinite(p.duration) || p.duration <= 0) return false;
+	const key = `${SOURCES_PROVIDER}:${p.key}`;
+	const previous = library.items[key];
+	if (!previous && p.position < 10) return false;
+	library.items[key] = {
+		key,
+		providerId: SOURCES_PROVIDER,
+		kind: 'movie',
+		title: p.title,
+		url: p.url,
+		artwork: previous?.artwork ?? null,
+		position: Math.floor(p.position),
+		duration: Math.round(p.duration),
+		progress: Math.min(1, p.position / p.duration),
+		finished: p.finished,
+		updatedAt: now,
+		source: 'player',
+		hidden: false,
+		local: { url: p.url, ext: p.ext ?? null, userAgent: p.userAgent, share: p.local }
+	};
+	return true;
+}
+
 export function continueWatching(library: Library, now: number, enabledProviders: Set<string>, limit = 30): WatchItem[] {
 	return Object.values(library.items)
-		.filter((item) => !item.hidden && item.kind !== 'live' && enabledProviders.has(item.providerId))
+		.filter((item) => !item.hidden && item.kind !== 'live' && (enabledProviders.has(item.providerId) || item.providerId === SOURCES_PROVIDER))
 		.filter((item) => {
 			if (!item.finished) return now - item.updatedAt < 180 * DAY;
 			return item.kind === 'episode' && now - item.updatedAt < 14 * DAY;

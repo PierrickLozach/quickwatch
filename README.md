@@ -7,7 +7,13 @@ Based on [Wianu](https://github.com/timwehrle/wianu) by Tim Wehrle (macOS only),
 ## What it does
 
 - **Every service in one place**: Canal+, Netflix, Prime Video, Disney+, HBO Max, Apple TV,
-  Paramount+, france.tv, ARTE, TF1+, M6+, YouTube, Crunchyroll, plus any site you add.
+  Paramount+, france.tv, ARTE, TF1+, M6+, YouTube, Crunchyroll, Molotov, Pluto TV, TV5MONDEplus,
+  Rakuten TV, MUBI, LaCinetek, Sooner, INA madelen, ADN, hayu, Plex, DAZN, RMC Sport, Twitch,
+  plus any site you add.
+- **Your own sources**: IPTV (Xtream Codes, M3U playlists) and shared folders on your network
+  (SMB: NAS, another computer), in a built-in player with resume, or in IINA / VLC / mpv for MKV,
+  AVI, DTS or TrueHD.
+- **VPN or proxy per service** (SOCKS5 / HTTP, for example Cloudflare WARP's free local proxy).
   You sign in once in each service; Quickwatch keeps the sessions.
 - **One search across all of them** (catalogue data from JustWatch), with direct links that open
   the title in the right service, and a switch between "on my services" and "everywhere".
@@ -34,14 +40,29 @@ Based on [Wianu](https://github.com/timwehrle/wianu) by Tim Wehrle (macOS only),
   - Windows: keep HDR on or off, start Quickwatch hidden at login so the lock is always active,
     and one click to turn off the Windows settings that switch the signal by themselves
     (Stream HDR video, automatic video processing, Auto HDR, variable refresh rate).
-  - Ask services for SDR only (no HDR / Dolby Vision switching) and stereo only (no 5.1 / Atmos
-    re-sync on the receiver).
+  - Choose the formats services may send, once for all of them: maximum picture size, dynamic
+    range (SDR, HDR10, HDR10+, Dolby Vision), video codecs, and audio (stereo, 5.1, 7.1, Atmos).
   - A log of every display change with what was playing, and a playback check that shows which
     DRM modules, codecs and HDR state a service page sees.
 - **Ad and tracker blocker** (EasyList and Peter Lowe's list, updated weekly), per service.
 - **Keeps playing in the background**: videos and ads don't pause when another app is in front.
 - **Automatic, signed updates** that never interrupt a video.
 - **7 languages**: English, French, German, Spanish, Italian, Portuguese, Dutch.
+
+## How it is built
+
+One code base for every platform:
+
+- **Rust** for everything that talks to the system: display modes and HDR (CoreGraphics on macOS,
+  Win32 DisplayConfig on Windows), the ad blocker, SMB shares (NetFS / WNet), the local media
+  server for IPTV and files, per-service proxies, updates.
+- **TypeScript + Svelte** for the interface, the catalogue, recommendations and IPTV parsing.
+  This part has no desktop dependency, so a future web version and mobile apps can reuse it.
+- **Tauri 2** joins the two with the system's own web engine, without bundling a browser: the
+  app is about 15 MB, against 150 MB or more with Electron.
+
+Planned: Android and iOS apps (Tauri 2 builds for both from the same code), and a web version
+that keeps everything in the browser.
 
 ## Why Tauri
 
@@ -59,6 +80,7 @@ Download the latest release from
   macOS only lets it update itself silently from your own folder (in `/Applications` it asks for
   your password at each update). It is not notarised by Apple: the first time, right-click the
   app > Open (or run `xattr -dr com.apple.quarantine ~/Applications/Quickwatch.app`).
+  Requires macOS 14 (Sonoma) or later.
 - **Windows**: `Quickwatch_x.y.z_x64-setup.exe` (installs for the current user, no admin rights).
   The installer is not code-signed, so SmartScreen asks once: More info > Run anyway.
 
@@ -96,7 +118,10 @@ silicon Pro and Max chips drive several external screens over Thunderbolt or HDM
 ## Privacy
 
 History, settings and sign-ins stay on your computer. There is no account and no analytics.
-Quickwatch contacts JustWatch (catalogue), Reddit and Lemmy (public threads) and GitHub (updates).
+Quickwatch contacts JustWatch (catalogue), Reddit and Lemmy (public threads), GitHub (updates),
+EasyList / Peter Lowe (ad block lists) and the IPTV servers and shares you add. IPTV and share
+passwords are stored in a file only your account can read; the local media server only listens on
+127.0.0.1 and needs a random token that changes at every launch.
 Service pages cannot call the app: Quickwatch reads their player state itself.
 
 ## License

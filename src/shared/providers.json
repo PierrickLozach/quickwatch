@@ -313,5 +313,291 @@
 		"regions": [
 			"*"
 		]
+	},
+	{
+		"id": "molotov",
+		"name": "Molotov",
+		"color": "#1d1d42",
+		"mark": "M",
+		"homeUrl": "https://app.molotov.tv/",
+		"hosts": [
+			"molotov.tv"
+		],
+		"search": null,
+		"justwatch": [
+			"molotovtv"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"FR"
+		],
+		"live": true
+	},
+	{
+		"id": "plutotv",
+		"name": "Pluto TV",
+		"color": "#fff200",
+		"mark": "P",
+		"homeUrl": "https://pluto.tv/fr/watch/live-tv/",
+		"hosts": [
+			"pluto.tv"
+		],
+		"search": null,
+		"justwatch": [
+			"plutotv"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		],
+		"live": true
+	},
+	{
+		"id": "tv5mondeplus",
+		"name": "TV5MONDEplus",
+		"color": "#e2001a",
+		"mark": "5",
+		"homeUrl": "https://www.tv5mondeplus.com/",
+		"hosts": [
+			"tv5mondeplus.com",
+			"tv5monde.com"
+		],
+		"search": null,
+		"justwatch": [
+			"tv5mondeplus"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "rakutentv",
+		"name": "Rakuten TV",
+		"color": "#bf0000",
+		"mark": "R",
+		"homeUrl": "https://www.rakuten.tv/fr",
+		"hosts": [
+			"rakuten.tv"
+		],
+		"search": null,
+		"justwatch": [
+			"wuaki"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "mubi",
+		"name": "MUBI",
+		"color": "#001489",
+		"mark": "MU",
+		"homeUrl": "https://mubi.com/fr/fr",
+		"hosts": [
+			"mubi.com"
+		],
+		"search": "https://mubi.com/fr/fr/search/films?query={query}",
+		"justwatch": [
+			"mubi",
+			"amazonmubi"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "lacinetek",
+		"name": "LaCinetek",
+		"color": "#111111",
+		"mark": "LC",
+		"homeUrl": "https://www.lacinetek.com/fr",
+		"hosts": [
+			"lacinetek.com"
+		],
+		"search": null,
+		"justwatch": [
+			"lacinetek",
+			"amazonlacinetek"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"FR"
+		]
+	},
+	{
+		"id": "sooner",
+		"name": "Sooner",
+		"color": "#ff5a36",
+		"mark": "S",
+		"homeUrl": "https://www.sooner.fr/",
+		"hosts": [
+			"sooner.fr",
+			"sooner.de",
+			"sooner.be",
+			"sooner.nl"
+		],
+		"search": null,
+		"justwatch": [
+			"sooner"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"FR",
+			"BE",
+			"NL",
+			"DE",
+			"AT",
+			"CH",
+			"LU"
+		]
+	},
+	{
+		"id": "madelen",
+		"name": "INA madelen",
+		"color": "#e30613",
+		"mark": "IN",
+		"homeUrl": "https://madelen.ina.fr/",
+		"hosts": [
+			"madelen.ina.fr",
+			"ina.fr"
+		],
+		"search": null,
+		"justwatch": [
+			"inamadelen"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"FR"
+		]
+	},
+	{
+		"id": "adn",
+		"name": "ADN",
+		"color": "#0096fa",
+		"mark": "A",
+		"homeUrl": "https://animationdigitalnetwork.com/",
+		"hosts": [
+			"animationdigitalnetwork.com"
+		],
+		"search": null,
+		"justwatch": [],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"FR",
+			"BE",
+			"LU",
+			"CH"
+		]
+	},
+	{
+		"id": "hayu",
+		"name": "hayu",
+		"color": "#7b2cbf",
+		"mark": "h",
+		"homeUrl": "https://www.hayu.com/",
+		"hosts": [
+			"hayu.com"
+		],
+		"search": null,
+		"justwatch": [
+			"hayu"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "plex",
+		"name": "Plex",
+		"color": "#e5a00d",
+		"mark": "PX",
+		"homeUrl": "https://watch.plex.tv/",
+		"hosts": [
+			"plex.tv"
+		],
+		"search": "https://watch.plex.tv/search?q={query}",
+		"justwatch": [
+			"plex"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "dazn",
+		"name": "DAZN",
+		"color": "#f8fc00",
+		"mark": "DZ",
+		"homeUrl": "https://www.dazn.com/fr-FR/home",
+		"hosts": [
+			"dazn.com"
+		],
+		"search": null,
+		"justwatch": [
+			"dazn",
+			"daznnflgp"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		],
+		"live": true
+	},
+	{
+		"id": "rmcsport",
+		"name": "RMC Sport",
+		"color": "#d6001c",
+		"mark": "RMC",
+		"homeUrl": "https://www.rmcsport.tv/",
+		"hosts": [
+			"rmcsport.tv"
+		],
+		"search": null,
+		"justwatch": [
+			"rmcsport"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"FR"
+		],
+		"live": true
+	},
+	{
+		"id": "twitch",
+		"name": "Twitch",
+		"color": "#9146ff",
+		"mark": "T",
+		"homeUrl": "https://www.twitch.tv/",
+		"hosts": [
+			"twitch.tv"
+		],
+		"search": null,
+		"justwatch": [
+			"twitch"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		],
+		"live": true
 	}
 ]

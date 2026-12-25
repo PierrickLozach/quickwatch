@@ -34,6 +34,38 @@
 		await app.saveSettings(true);
 	}
 
+	// VPN / proxy per service
+	let proxyService = $state('');
+	let proxyValue = $state('');
+	let proxyResult = $state('');
+	let proxyBusy = $state(false);
+	const proxied = $derived(Object.entries(app.settings.native.proxies ?? {}));
+	async function testProxy() {
+		proxyBusy = true;
+		proxyResult = '';
+		try {
+			const r = await api.proxyTest(proxyValue.trim());
+			proxyResult = app.t('vpn.ok', { ip: r.ip, country: r.country });
+		} catch (e) {
+			proxyResult = String(e);
+		} finally {
+			proxyBusy = false;
+		}
+	}
+	async function saveProxy() {
+		if (!proxyService || !proxyValue.trim()) return;
+		app.settings.native.proxies = { ...(app.settings.native.proxies ?? {}), [proxyService]: proxyValue.trim() };
+		await savePlayback();
+		proxyValue = '';
+		proxyResult = '';
+	}
+	async function removeProxy(id: string) {
+		const next = { ...(app.settings.native.proxies ?? {}) };
+		delete next[id];
+		app.settings.native.proxies = next;
+		await savePlayback();
+	}
+
 	function toggleAds(id: string) {
 		const except = new Set(app.settings.native.blockAdsExcept);
 		if (except.has(id)) except.delete(id);
@@ -203,6 +235,38 @@
 				</div>
 			{/each}
 		</div>
+		<h3 class="section">{app.t('vpn.title')}</h3>
+		<div class="card form">
+			<p class="muted small">{app.t('vpn.intro')}</p>
+			{#each proxied as [id, value] (id)}
+				<div class="row">
+					<strong>{app.provider(id)?.name ?? id}</strong>
+					<code class="small">{value}</code>
+					<span class="spacer"></span>
+					<button class="ghost small" onclick={() => removeProxy(id)}>{app.t('common.remove')}</button>
+				</div>
+			{/each}
+			<div class="row wrap">
+				<select bind:value={proxyService} aria-label={app.t('vpn.service')}>
+					<option value="">{app.t('vpn.service')}</option>
+					{#each app.enabled as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+				</select>
+				<input type="text" bind:value={proxyValue} placeholder="socks5://127.0.0.1:40000" aria-label={app.t('vpn.address')} />
+				<button onclick={testProxy} disabled={!proxyValue.trim() || proxyBusy}>{proxyBusy ? app.t('common.loading') : app.t('vpn.test')}</button>
+				<button class="primary" onclick={saveProxy} disabled={!proxyService || !proxyValue.trim()}>{app.t('vpn.use')}</button>
+			</div>
+			{#if proxyResult}<small>{proxyResult}</small>{/if}
+			<details>
+				<summary class="small">{app.t('vpn.freeTitle')}</summary>
+				<ul class="small free">
+					<li>{app.t('vpn.warp')}</li>
+					<li>{app.t('vpn.proton')}</li>
+					<li>{app.t('vpn.own')}</li>
+				</ul>
+			</details>
+			<small class="faint">{app.t('vpn.note')}</small>
+		</div>
+
 		<h3 class="section">{app.t('services.addCustom')}</h3>
 		<div class="card form">
 			<label><span>{app.t('services.name')}</span><input type="text" bind:value={customName} placeholder="Molotov" /></label>
@@ -341,5 +405,19 @@
 		align-items: center;
 		gap: 4px;
 		white-space: nowrap;
+	}
+	.wrap {
+		flex-wrap: wrap;
+	}
+	.wrap input {
+		flex: 1;
+		min-width: 220px;
+	}
+	.free {
+		margin: 6px 0 0;
+		padding-left: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
 	}
 </style>

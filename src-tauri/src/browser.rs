@@ -25,6 +25,7 @@ pub const UI_WEBVIEW: &str = "ui";
 const MAX_LIVE_VIEWS: usize = 5;
 
 const PLAYER_JS: &str = include_str!("../scripts/player.js");
+const FORMATS_JS: &str = include_str!("../scripts/formats.js");
 const CW_OBSERVER_JS: &str = include_str!("../scripts/cw/ContinueWatchingObserver.js");
 const CW_NETFLIX_JS: &str = include_str!("../scripts/cw/Netflix.js");
 const CW_PRIME_JS: &str = include_str!("../scripts/cw/PrimeVideo.js");
@@ -158,15 +159,14 @@ pub fn safari_user_agent() -> String {
     }
 }
 
-fn player_script(spec: &ProviderSpec, sdr_only: bool, stereo_only: bool, keep_playing: bool) -> String {
+fn player_script(spec: &ProviderSpec, formats: &crate::state::FormatRules, keep_playing: bool) -> String {
     let config = serde_json::json!({
         "providerId": spec.id,
         "hosts": spec.hosts,
-        "sdrOnly": sdr_only,
-        "stereoOnly": stereo_only,
+        "formats": formats,
         "keepPlaying": keep_playing,
     });
-    PLAYER_JS.replacen("/*QW_CONFIG*/ null", &config.to_string(), 1)
+    format!("{FORMATS_JS}\n{}", PLAYER_JS.replacen("/*QW_CONFIG*/ null", &config.to_string(), 1))
 }
 
 fn cw_script(spec: &ProviderSpec) -> Option<String> {
@@ -209,6 +209,20 @@ fn title_bar_height(app: &AppHandle, viewport_height: f64) -> f64 {
         let _ = (app, viewport_height);
         0.0
     }
+}
+
+/// Stable 16-byte data store id for a proxied service.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn profile_id(service: &str) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    let mut h: u64 = 0xcbf29ce484222325;
+    for (i, b) in format!("quickwatch-proxy-{service}").bytes().enumerate() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+        out[i % 16] ^= (h >> 24) as u8;
+    }
+    out[..8].copy_from_slice(&h.to_le_bytes());
+    out
 }
 
 fn allowed_navigation(url: &url::Url) -> bool {
@@ -257,7 +271,7 @@ impl Browser {
         // the service's first page loads.
         let first_url = if block_ads { url::Url::parse("about:blank").expect("about:blank") } else { url.clone() };
         let mut builder = tauri::webview::WebviewBuilder::new(&label, WebviewUrl::External(first_url))
-            .initialization_script_for_all_frames(player_script(spec, settings.sdr_only, settings.stereo_only, settings.keep_playing))
+            .initialization_script_for_all_frames(player_script(spec, &settings.effective_formats(), settings.keep_playing))
             .on_navigation(allowed_navigation)
             .on_page_load(move |_webview, payload| {
                 if payload.url().scheme() == "about" {
@@ -314,6 +328,22 @@ impl Browser {
         }
         #[cfg(target_os = "macos")]
         crate::webcrypto_key::ensure_installed();
+        if let Some(proxy) = settings.proxy_for(&spec.id) {
+            // A proxy applies to a whole data store (macOS) or browser
+            // process (Windows), so a proxied service gets its own: it
+            // needs one new sign-in, and the other services stay direct.
+            builder = builder.proxy_url(proxy);
+            #[cfg(target_os = "macos")]
+            {
+                builder = builder.profile_identifier(profile_id(&spec.id));
+            }
+            #[cfg(windows)]
+            {
+                if let Ok(dir) = app.path().app_local_data_dir() {
+                    builder = builder.data_directory(dir.join("proxied").join(&spec.id));
+                }
+            }
+        }
         let rect = self.rect(app);
         let webview = window.add_child(builder, rect.position, rect.size).map_err(|e| e.to_string())?;
         if block_ads {
@@ -656,8 +686,11 @@ mod tests {
             hosts: vec!["netflix.com".into()],
             cw: Some("netflix".into()),
         };
-        let script = player_script(&spec, true, false, true);
-        assert!(script.contains("\"sdrOnly\":true"));
+        let mut formats = crate::state::FormatRules::default();
+        formats.video.range = "sdr".into();
+        let script = player_script(&spec, &formats, true);
+        assert!(script.contains("\"range\":\"sdr\""));
+        assert!(script.contains("__qwFormatRules"));
         assert!(!script.contains("QW_CONFIG"));
         assert!(script.contains("const CFG = {"));
         let cw = cw_script(&spec).unwrap();

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-smb-disconnect"
+description = "Enables the smb_disconnect command without any pre-configured scope."
+commands.allow = ["smb_disconnect"]
+
+[[permission]]
+identifier = "deny-smb-disconnect"
+description = "Denies the smb_disconnect command without any pre-configured scope."
+commands.deny = ["smb_disconnect"]
