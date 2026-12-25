@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      NODE_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install
+        run: npm ci --include=dev
+
+      - name: Interface tests
+        run: npx vitest run
+
+      - name: Type check
+        run: npx svelte-check --tsconfig ./tsconfig.json --threshold error
+
+      - name: Build the interface
+        run: npx vite build
+
+      - name: Native tests (display backend runs on this runner's real displays)
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      - name: Native build
+        working-directory: src-tauri
+        run: cargo build --locked --release

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-browser-seek"
+description = "Enables the browser_seek command without any pre-configured scope."
+commands.allow = ["browser_seek"]
+
+[[permission]]
+identifier = "deny-browser-seek"
+description = "Denies the browser_seek command without any pre-configured scope."
+commands.deny = ["browser_seek"]

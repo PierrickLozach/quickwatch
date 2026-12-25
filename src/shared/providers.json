@@ -1,0 +1,317 @@
+[
+	{
+		"id": "canalplus",
+		"name": "Canal+",
+		"color": "#111111",
+		"mark": "C+",
+		"homeUrl": "https://www.canalplus.com/",
+		"hosts": [
+			"canalplus.com",
+			"canal-plus.com",
+			"mycanal.fr",
+			"canalplus-cdn.net",
+			"canal-plus.net",
+			"canalplus-bo.net"
+		],
+		"search": null,
+		"justwatch": [
+			"canalplus",
+			"canalseries",
+			"canalplussport",
+			"canalplayvod"
+		],
+		"resume": "native",
+		"cw": null,
+		"live": true,
+		"regions": [
+			"FR",
+			"BE",
+			"CH",
+			"LU",
+			"MC",
+			"PL",
+			"AT",
+			"CZ",
+			"SK"
+		]
+	},
+	{
+		"id": "netflix",
+		"name": "Netflix",
+		"color": "#e50914",
+		"mark": "N",
+		"homeUrl": "https://www.netflix.com/browse",
+		"hosts": [
+			"netflix.com",
+			"nflxvideo.net",
+			"nflxext.com"
+		],
+		"search": "https://www.netflix.com/search?q={query}",
+		"justwatch": [
+			"netflix",
+			"netflixbasicwithads"
+		],
+		"resume": "native",
+		"cw": "netflix",
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "primevideo",
+		"name": "Prime Video",
+		"color": "#1a98ff",
+		"mark": "prime",
+		"homeUrl": "https://www.primevideo.com/storefront",
+		"hosts": [
+			"primevideo.com",
+			"amazon.fr",
+			"amazon.com",
+			"amazon.de",
+			"amazon.co.uk",
+			"amazon.es",
+			"amazon.it",
+			"amazonvideo.com",
+			"media-amazon.com"
+		],
+		"search": "https://www.primevideo.com/search?phrase={query}",
+		"justwatch": [
+			"amazonprimevideo",
+			"amazonprimevideowithads",
+			"amazon"
+		],
+		"resume": "native",
+		"cw": "primeVideo",
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "disneyplus",
+		"name": "Disney+",
+		"color": "#0f3cb4",
+		"mark": "D+",
+		"homeUrl": "https://www.disneyplus.com/home",
+		"hosts": [
+			"disneyplus.com",
+			"disney-plus.net",
+			"bamgrid.com",
+			"dssott.com"
+		],
+		"search": null,
+		"justwatch": [
+			"disneyplus"
+		],
+		"resume": "native",
+		"cw": "disneyPlus",
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "hbomax",
+		"name": "HBO Max",
+		"color": "#002be7",
+		"mark": "max",
+		"homeUrl": "https://play.hbomax.com/",
+		"hosts": [
+			"hbomax.com",
+			"max.com",
+			"hbo.com",
+			"discomax.com"
+		],
+		"search": null,
+		"justwatch": [
+			"max",
+			"amazonhbomax"
+		],
+		"resume": "native",
+		"cw": "hboMax",
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "appletv",
+		"name": "Apple TV",
+		"color": "#000000",
+		"mark": "tv",
+		"homeUrl": "https://tv.apple.com/",
+		"hosts": [
+			"tv.apple.com",
+			"apple.com"
+		],
+		"search": "https://tv.apple.com/fr/search?term={query}",
+		"justwatch": [
+			"appletvplus",
+			"itunes"
+		],
+		"resume": "native",
+		"cw": "appleTV",
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "paramountplus",
+		"name": "Paramount+",
+		"color": "#0064ff",
+		"mark": "P+",
+		"homeUrl": "https://www.paramountplus.com/fr/",
+		"hosts": [
+			"paramountplus.com"
+		],
+		"search": null,
+		"justwatch": [
+			"paramountplus",
+			"paramountpluspremium",
+			"amazonparamountplus"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "francetv",
+		"name": "france.tv",
+		"color": "#1d1d6b",
+		"mark": "f.tv",
+		"homeUrl": "https://www.france.tv/",
+		"hosts": [
+			"france.tv",
+			"francetv.fr",
+			"ftven.fr",
+			"francetelevisions.fr"
+		],
+		"search": null,
+		"justwatch": [
+			"francetv",
+			"amazonfrancetv"
+		],
+		"resume": "seek",
+		"cw": null,
+		"live": true,
+		"regions": [
+			"FR"
+		]
+	},
+	{
+		"id": "arte",
+		"name": "ARTE",
+		"color": "#fd5a00",
+		"mark": "arte",
+		"homeUrl": "https://www.arte.tv/fr/",
+		"hosts": [
+			"arte.tv",
+			"arte.fr"
+		],
+		"search": "https://www.arte.tv/fr/search/?q={query}",
+		"justwatch": [
+			"arte"
+		],
+		"resume": "seek",
+		"cw": null,
+		"live": true,
+		"regions": [
+			"FR",
+			"DE",
+			"BE",
+			"CH",
+			"AT",
+			"LU",
+			"ES",
+			"IT",
+			"PL"
+		]
+	},
+	{
+		"id": "tf1",
+		"name": "TF1+",
+		"color": "#0a4bff",
+		"mark": "TF1",
+		"homeUrl": "https://www.tf1.fr/",
+		"hosts": [
+			"tf1.fr",
+			"tf1info.fr",
+			"tf1.net"
+		],
+		"search": null,
+		"justwatch": [
+			"tf1"
+		],
+		"resume": "seek",
+		"cw": null,
+		"live": true,
+		"regions": [
+			"FR",
+			"BE",
+			"CH",
+			"LU"
+		]
+	},
+	{
+		"id": "m6",
+		"name": "M6+",
+		"color": "#e4002b",
+		"mark": "M6",
+		"homeUrl": "https://www.m6.fr/",
+		"hosts": [
+			"m6.fr",
+			"6play.fr",
+			"m6web.fr"
+		],
+		"search": null,
+		"justwatch": [
+			"sixplay",
+			"amazonm6plus"
+		],
+		"resume": "seek",
+		"cw": null,
+		"live": true,
+		"regions": [
+			"FR"
+		]
+	},
+	{
+		"id": "youtube",
+		"name": "YouTube",
+		"color": "#ff0000",
+		"mark": "▶",
+		"homeUrl": "https://www.youtube.com/",
+		"hosts": [
+			"youtube.com",
+			"youtu.be"
+		],
+		"search": "https://www.youtube.com/results?search_query={query}",
+		"justwatch": [
+			"youtubered"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	},
+	{
+		"id": "crunchyroll",
+		"name": "Crunchyroll",
+		"color": "#f47521",
+		"mark": "CR",
+		"homeUrl": "https://www.crunchyroll.com/fr/discover",
+		"hosts": [
+			"crunchyroll.com"
+		],
+		"search": "https://www.crunchyroll.com/fr/search?q={query}",
+		"justwatch": [
+			"crunchyroll",
+			"amazoncrunchyroll"
+		],
+		"resume": "seek",
+		"cw": null,
+		"regions": [
+			"*"
+		]
+	}
+]

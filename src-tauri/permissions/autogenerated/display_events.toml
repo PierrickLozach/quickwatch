@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-display-events"
+description = "Enables the display_events command without any pre-configured scope."
+commands.allow = ["display_events"]
+
+[[permission]]
+identifier = "deny-display-events"
+description = "Denies the display_events command without any pre-configured scope."
+commands.deny = ["display_events"]

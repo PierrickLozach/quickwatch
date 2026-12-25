@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reddit-read"
+description = "Enables the reddit_read command without any pre-configured scope."
+commands.allow = ["reddit_read"]
+
+[[permission]]
+identifier = "deny-reddit-read"
+description = "Denies the reddit_read command without any pre-configured scope."
+commands.deny = ["reddit_read"]

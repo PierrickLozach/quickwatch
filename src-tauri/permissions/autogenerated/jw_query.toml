@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-jw-query"
+description = "Enables the jw_query command without any pre-configured scope."
+commands.allow = ["jw_query"]
+
+[[permission]]
+identifier = "deny-jw-query"
+description = "Denies the jw_query command without any pre-configured scope."
+commands.deny = ["jw_query"]

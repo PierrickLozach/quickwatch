@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Quickwatch",
+  "version": "1.0.0",
+  "identifier": "ch.quickwat.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "img-src": "'self' data: https:",
+        "style-src": "'self' 'unsafe-inline'",
+        "script-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "font-src": "'self' data:"
+      },
+      "freezePrototype": false
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis"],
+    "createUpdaterArtifacts": true,
+    "category": "Entertainment",
+    "shortDescription": "All your streaming services in one place",
+    "longDescription": "Quickwatch brings Netflix, Canal+, Prime Video, Disney+, HBO Max and other streaming services together: one search, one Continue Watching row, recommendations, and a display lock for projectors.",
+    "copyright": "© 2026 Pierrick Lozach. GPL-3.0-or-later. Based on Wianu by Tim Wehrle.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-",
+      "entitlements": null
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "French", "German", "Spanish", "Italian", "Portuguese", "Dutch"],
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU1NkNCM0JBNDdEREM5NDUKUldSRnlkMUh1ck5zNVpnY0ZaakdWYXVrNk5iTk9uY3dOV0JqakhOalA2ZmJITUt1bktMT1l3KysK",
+      "endpoints": [
+        "https://github.com/PierrickLozach/quickwatch/releases/latest/download/latest.json"
+      ],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

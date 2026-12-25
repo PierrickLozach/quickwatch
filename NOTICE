@@ -1,0 +1,16 @@
+Quickwatch
+Copyright (C) 2026 Pierrick Lozach
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE.
+
+It contains code from Wianu (https://github.com/timwehrle/wianu),
+Copyright (C) Tim Wehrle, GPL-3.0, commit 521aad3 (2026-12-23):
+src-tauri/scripts/cw/*.js (Continue Watching readers), adapted to report to
+Quickwatch instead of WebKit message handlers.
+
+Catalogue data comes from JustWatch. Community picks come from public pages of
+Reddit and Lemmy. Netflix, Canal+ and the other service names are trademarks of
+their owners; Quickwatch is not affiliated with them.

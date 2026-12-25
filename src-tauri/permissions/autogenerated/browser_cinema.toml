@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-browser-cinema"
+description = "Enables the browser_cinema command without any pre-configured scope."
+commands.allow = ["browser_cinema"]
+
+[[permission]]
+identifier = "deny-browser-cinema"
+description = "Denies the browser_cinema command without any pre-configured scope."
+commands.deny = ["browser_cinema"]
