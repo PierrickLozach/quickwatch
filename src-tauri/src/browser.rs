@@ -312,6 +312,8 @@ impl Browser {
             // background (macOS 14+; WebView2 does not throttle media).
             builder = builder.background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
         }
+        #[cfg(target_os = "macos")]
+        crate::webcrypto_key::ensure_installed();
         let rect = self.rect(app);
         let webview = window.add_child(builder, rect.position, rect.size).map_err(|e| e.to_string())?;
         if block_ads {

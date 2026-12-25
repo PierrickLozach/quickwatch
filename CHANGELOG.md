@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 (2026-12-25)
+
+- macOS: no more keychain password window. WebKit kept the key that protects sites' stored
+  encryption keys (Netflix uses them) in the login keychain, and macOS asked for the password again
+  after every update because apps without an Apple Team ID are trusted per build. Quickwatch now
+  gives WebKit that key itself, from a file only you can read in its data folder.
+
 ## 1.0.3 (2026-12-25)
 
 - Playback keeps going when Quickwatch is in the background: films start, and ads (france.tv...)

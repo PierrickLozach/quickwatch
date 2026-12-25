@@ -9,6 +9,8 @@ mod social;
 mod state;
 mod store;
 mod updates;
+#[cfg(target_os = "macos")]
+pub(crate) mod webcrypto_key;
 
 use std::sync::Arc;
 
@@ -97,6 +99,11 @@ pub fn run() {
             watchdog.spawn(app.handle().clone());
 
             create_main_window(app)?;
+            // The UI webview now exists, so WebKit's delegate class is
+            // registered: give it Quickwatch's own WebCrypto key before any
+            // service opens (no more keychain password prompts on macOS).
+            #[cfg(target_os = "macos")]
+            webcrypto_key::load(&app.path().app_data_dir()?, &app.config().identifier);
             browser.spawn_poller(app.handle().clone());
             updates.spawn(app.handle().clone());
             Ok(())
