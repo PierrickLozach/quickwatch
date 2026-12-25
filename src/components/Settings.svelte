@@ -128,6 +128,7 @@
 				<span>{app.t('settings.autoUpdate')}</span>
 			</label>
 			<small class="faint">{app.t('settings.autoUpdateHint')}</small>
+			{#if app.info.updateNeedsPassword}<small class="error">{app.t('settings.macLocation')}</small>{/if}
 			<div class="row">
 				<span>{app.t('settings.version', { version: app.info.version })}</span>
 				{#if status}

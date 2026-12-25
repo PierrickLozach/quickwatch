@@ -52,8 +52,11 @@ which Canal+ lists as supported and uses in its own Windows app). Tauri uses exa
 Download the latest release from
 [GitHub Releases](https://github.com/PierrickLozach/quickwatch/releases/latest):
 
-- **macOS**: `Quickwatch_x.y.z_universal.dmg`. The app is not notarised by Apple: the first time,
-  right-click the app > Open (or run `xattr -dr com.apple.quarantine /Applications/Quickwatch.app`).
+- **macOS**: `Quickwatch_x.y.z_universal.dmg`. Put the app in the **Applications folder of your
+  home folder** (`~/Applications`), not in `/Applications`: the app has no Apple Developer ID, so
+  macOS only lets it update itself silently from your own folder (in `/Applications` it asks for
+  your password at each update). It is not notarised by Apple: the first time, right-click the
+  app > Open (or run `xattr -dr com.apple.quarantine ~/Applications/Quickwatch.app`).
 - **Windows**: `Quickwatch_x.y.z_x64-setup.exe` (installs for the current user, no admin rights).
   The installer is not code-signed, so SmartScreen asks once: More info > Run anyway.
 

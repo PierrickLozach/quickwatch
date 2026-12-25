@@ -62,7 +62,7 @@ class AppStore {
 	playing = $state<Record<string, boolean>>({});
 	cinema = $state(false);
 	overlay = $state(false);
-	info = $state<AppInfo>({ version: '', platform: 'macos', arch: '', webview: '' });
+	info = $state<AppInfo>({ version: '', platform: 'macos', arch: '', webview: '', updateNeedsPassword: false });
 	update = $state<UpdateStatus | null>(null);
 	displayEvents = $state<DisplayEvent[]>([]);
 	recommendations = $state<Recommendation[]>([]);

@@ -289,6 +289,9 @@ pub struct AppInfo {
     platform: &'static str,
     arch: &'static str,
     webview: &'static str,
+    /// macOS: the app sits where it cannot replace itself without a password
+    /// (an app without an Apple Developer ID in /Applications).
+    update_needs_password: bool,
 }
 
 #[tauri::command]
@@ -299,6 +302,8 @@ pub fn app_info(webview: Webview, app: AppHandle) -> CmdResult<AppInfo> {
         platform: std::env::consts::OS,
         arch: std::env::consts::ARCH,
         webview: if cfg!(windows) { "WebView2" } else if cfg!(target_os = "macos") { "WKWebView" } else { "WebKitGTK" },
+        update_needs_password: cfg!(target_os = "macos")
+            && std::env::current_exe().map(|p| p.starts_with("/Applications/")).unwrap_or(false),
     })
 }
 

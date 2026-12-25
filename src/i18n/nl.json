@@ -113,6 +113,7 @@
 	"settings.updates": "Updates",
 	"settings.autoUpdate": "Updates automatisch installeren",
 	"settings.autoUpdateHint": "Updates worden op de achtergrond gedownload en onderbreken nooit een video. Op de Mac worden ze toegepast wanneer je Quickwatch de volgende keer opent; op Windows wanneer je de app afsluit, of na 20 minuten zonder afspelen terwijl de app op de achtergrond draait.",
+	"settings.macLocation": "Quickwatch staat in /Applications: macOS vraagt bij elke update om je wachtwoord. Voor stille updates verplaats je het naar de map Apps in je thuismap (~/Applications).",
 	"settings.version": "Versie {version}",
 	"settings.checkNow": "Nu controleren",
 	"settings.lastCheck": "Laatst gecontroleerd: {when}",

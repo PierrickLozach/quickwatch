@@ -113,6 +113,7 @@
 	"settings.updates": "Atualizações",
 	"settings.autoUpdate": "Instalar atualizações automaticamente",
 	"settings.autoUpdateHint": "As atualizações são transferidas em segundo plano e nunca interrompem um vídeo. No Mac são aplicadas na próxima abertura do Quickwatch; no Windows ao sair da app, ou após 20 minutos sem reprodução enquanto está em segundo plano.",
+	"settings.macLocation": "O Quickwatch está em /Applications: o macOS vai pedir a sua palavra-passe em cada atualização. Para atualizações silenciosas, mova-o para a pasta Aplicações da sua pasta pessoal (~/Applications).",
 	"settings.version": "Versão {version}",
 	"settings.checkNow": "Verificar agora",
 	"settings.lastCheck": "Última verificação: {when}",

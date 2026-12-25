@@ -33,6 +33,7 @@ export interface AppInfo {
 	platform: 'macos' | 'windows' | 'linux' | string;
 	arch: string;
 	webview: string;
+	updateNeedsPassword: boolean;
 }
 
 function spec(provider: Provider) {

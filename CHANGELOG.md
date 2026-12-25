@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-12-25)
+
+- macOS: Settings warn when the app is in /Applications, where macOS asks for a password at each
+  update; install it in ~/Applications for silent updates.
+
 ## 1.0.1 (2026-12-25)
 
 - Less verbose debug log when reading Reddit (only with QW_DEBUG=1).
