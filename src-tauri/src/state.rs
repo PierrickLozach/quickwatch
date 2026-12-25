@@ -79,7 +79,7 @@ impl AppState {
                 .idle(true)
                 .reason("Video playback")
                 .app_name("Quickwatch")
-                .app_reverse_domain("ch.quickwat.app")
+                .app_reverse_domain("ch.quickwat.quickwatch")
                 .create()
             {
                 Ok(guard) => *awake = Some(guard),
