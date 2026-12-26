@@ -241,6 +241,18 @@ class AppStore {
 		if (applyLocalPlayback(this.library, p, Date.now())) this.saveLibrary(3000);
 	}
 
+	/**
+	 * Reconnect a network share saved in "My sources" (after a restart, the
+	 * app has not connected it yet). Returns false if it no longer exists.
+	 */
+	async ensureShare(shareId: string): Promise<boolean> {
+		const doc = await api.storeLoad<{ shares?: Array<{ id: string; server: string; share: string; username: string; password: string }> }>('sources').catch(() => null);
+		const share = doc?.shares?.find((s) => s.id === shareId);
+		if (!share) return false;
+		await api.smbConnect(share.id, { server: share.server, share: share.share, username: share.username, password: share.password });
+		return true;
+	}
+
 	/** Open the built-in player (IPTV, network shares). */
 	play(view: Extract<View, { name: 'player' }>) {
 		this.go(view);

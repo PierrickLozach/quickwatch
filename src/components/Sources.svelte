@@ -3,8 +3,10 @@
 	import { api } from '../lib/api';
 	import { app } from '../lib/app.svelte';
 	import {
+		checkStreams,
 		emptySources,
 		groups,
+		needsCheck,
 		newId,
 		parseM3u,
 		xtreamCategories,
@@ -25,6 +27,7 @@
 	let adding = $state<'xtream' | 'm3u' | 'share' | null>(null);
 	let form = $state({ name: '', server: '', username: '', password: '', url: '', userAgent: '', share: '' });
 	let formError = $state('');
+	let importing = $state<{ done: number; total: number } | null>(null);
 	let busy = $state(false);
 
 	// Browsing state
@@ -38,6 +41,12 @@
 	let account = $state('');
 	let error = $state('');
 	let m3uCache: Channel[] = [];
+	/** Dead stream addresses for the selected source (hidden). */
+	let dead = $state(new Set<string>());
+	let checking = $state<{ done: number; total: number } | null>(null);
+	let checkedAt = $state<number | null>(null);
+	/** Xtream: categories already checked in this session. */
+	const xtreamChecked = new Map<string, Set<string>>();
 
 	let folder = $state('');
 	let entries = $state<Array<{ name: string; path: string; dir: boolean; size: number }>>([]);
@@ -47,8 +56,9 @@
 		(doc.iptv.find((s) => s.id === selected) as IptvSource | undefined) ?? (doc.shares.find((s) => s.id === selected) as ShareSource | undefined)
 	);
 	const isShare = $derived(!!doc.shares.find((s) => s.id === selected));
+	const alive = $derived(items.filter((c) => !c.url || !dead.has(c.url)));
 	const shown = $derived(
-		filter.trim() ? items.filter((c) => c.name.toLowerCase().includes(filter.trim().toLowerCase())) : items
+		filter.trim() ? alive.filter((c) => c.name.toLowerCase().includes(filter.trim().toLowerCase())) : alive
 	);
 
 	async function save() {
@@ -75,9 +85,88 @@
 		filter = '';
 		entries = [];
 		folder = '';
+		dead = new Set();
+		checking = null;
+		checkedAt = null;
+	}
+
+	const probe = (source: IptvSource) => (batch: string[]) => api.probeStreams(batch, source.userAgent);
+
+	/** One check per source at a time (opening a source twice must not start a second one). */
+	const running = new Map<string, Promise<Set<string>>>();
+
+	/**
+	 * Check a whole M3U list. Channels found dead so far, plus those dead at the
+	 * last check, stay hidden while it runs; the new result replaces the old one
+	 * at the end (so a channel that came back reappears).
+	 */
+	function checkM3u(source: IptvSource, channels: Channel[]): Promise<Set<string>> {
+		const pending = running.get(source.id);
+		if (pending) return pending;
+		const run = (async () => {
+			const urls = channels.map((c) => c.url);
+			const total = new Set(urls).size;
+			const previous = new Set(source.checked?.dead ?? []);
+			const found = new Set<string>();
+			if (selected === source.id) checking = { done: 0, total };
+			await checkStreams(urls, probe(source), (lost, done) => {
+				for (const u of lost) found.add(u);
+				if (selected === source.id) {
+					dead = new Set([...previous, ...found]);
+					checking = { done, total };
+				}
+			});
+			const entry = doc.iptv.find((x) => x.id === source.id);
+			if (entry) {
+				entry.checked = { at: Date.now(), total, dead: [...found] };
+				await save();
+			}
+			if (selected === source.id) {
+				dead = new Set(found);
+				checking = null;
+				checkedAt = entry?.checked?.at ?? null;
+				categories = groups(m3uCache)
+					.filter((g) => m3uCache.some((c) => c.group === g && !found.has(c.url)))
+					.map((g) => ({ id: g, name: g || app.t('sources.noGroup') }));
+				if (!categories.some((c) => c.id === category)) category = categories[0]?.id ?? '';
+				items = m3uCache.filter((c) => c.group === category);
+			}
+			return found;
+		})();
+		running.set(source.id, run);
+		run.finally(() => running.delete(source.id));
+		return run;
+	}
+
+	/** Xtream: check the channels of the category on screen. */
+	async function checkXtream(source: IptvSource, list: Channel[]) {
+		const key = `${source.id}:${tab}:${category}`;
+		const known = xtreamChecked.get(key);
+		if (known) {
+			dead = new Set([...dead, ...known]);
+			return;
+		}
+		const urls = list.filter((c) => c.url && c.kind !== 'series').map((c) => c.url);
+		if (!urls.length || running.has(key)) return;
+		let release = () => {};
+		running.set(key, new Promise<Set<string>>((resolve) => (release = () => resolve(new Set()))));
+		const found = new Set<string>();
+		checking = { done: 0, total: urls.length };
+		await checkStreams(urls, probe(source), (lost, done) => {
+			for (const u of lost) found.add(u);
+			if (selected === source.id) {
+				dead = new Set([...dead, ...lost]);
+				checking = { done, total: urls.length };
+			}
+		});
+		xtreamChecked.set(key, found);
+		running.delete(key);
+		release();
+		if (selected === source.id) checking = null;
 	}
 
 	async function select(id: string) {
+		if (id === selected && !adding && (items.length || entries.length || busy || checking)) return;
 		selected = id;
 		adding = null;
 		reset();
@@ -100,6 +189,8 @@
 		const status = /^the server answered (\d+)/.exec(text);
 		if (status) return app.t('sources.err.status', { code: status[1] });
 		if (/^invalid (server|share name|share address)/.test(text)) return app.t('sources.err.invalid');
+		if (/^invalid address|^only http and https/.test(text)) return app.t('sources.err.badUrl');
+		if (/the list is too large/.test(text)) return app.t('sources.err.tooLarge');
 		if (/^the share could not be opened/.test(text)) return app.t('sources.err.share', { detail: text.replace(/^.*\(|\)$/g, '') });
 		return text;
 	}
@@ -115,9 +206,19 @@
 				await loadCategories(source);
 			} else {
 				m3uCache = parseM3u(await api.sourceFetch(source.url, source.userAgent));
-				categories = groups(m3uCache).map((g) => ({ id: g, name: g || app.t('sources.noGroup') }));
+				dead = new Set(source.checked?.dead ?? []);
+				checkedAt = source.checked?.at ?? null;
+				categories = groups(m3uCache)
+					.filter((g) => m3uCache.some((c) => c.group === g && !dead.has(c.url)))
+					.map((g) => ({ id: g, name: g || app.t('sources.noGroup') }));
 				category = categories[0]?.id ?? '';
 				items = m3uCache.filter((c) => c.group === category);
+				busy = false;
+				// Lists change every day: check again in the background.
+				if (running.has(source.id) || needsCheck(source.checked, Date.now())) {
+					checking = checking ?? { done: 0, total: new Set(m3uCache.map((c) => c.url)).size };
+					await checkM3u(source, m3uCache);
+				}
 			}
 		} catch (e) {
 			error = message(e);
@@ -146,6 +247,7 @@
 		} finally {
 			busy = false;
 		}
+		if (tab !== 'series') await checkXtream(source, items);
 	}
 
 	async function chooseTab(next: 'live' | 'movie' | 'series') {
@@ -256,8 +358,20 @@
 					url: form.url.trim(),
 					userAgent: form.userAgent.trim()
 				};
-				if (source.kind === 'xtream') await xtreamLogin(source, fetchText(source));
-				else if (!parseM3u(await api.sourceFetch(source.url, source.userAgent)).length) throw new Error(app.t('sources.emptyPlaylist'));
+				if (source.kind === 'xtream') {
+					await xtreamLogin(source, fetchText(source));
+				} else {
+					const channels = parseM3u(await api.sourceFetch(source.url, source.userAgent));
+					if (!channels.length) throw new Error(app.t('sources.emptyPlaylist'));
+					// Check every stream before importing: lists are full of dead channels.
+					const urls = channels.map((c) => c.url);
+					const total = new Set(urls).size;
+					importing = { done: 0, total };
+					const found = await checkStreams(urls, probe(source), (_lost, done) => (importing = { done, total }));
+					importing = null;
+					if (found.size >= total) throw new Error(app.t('sources.allDead', { n: total }));
+					source.checked = { at: Date.now(), total, dead: [...found] };
+				}
 				doc.iptv.push(source);
 			}
 			await save();
@@ -336,7 +450,9 @@
 				{/if}
 				{#if formError}<p class="error">{formError}</p>{/if}
 				<div class="row">
-					<button class="primary" onclick={add} disabled={busy}>{busy ? app.t('common.loading') : app.t('sources.connect')}</button>
+					<button class="primary" onclick={add} disabled={busy}>
+						{importing ? app.t('sources.checking', { done: importing.done, total: importing.total }) : busy ? app.t('common.loading') : app.t('sources.connect')}
+					</button>
 					<button class="ghost" onclick={() => (adding = null)}>{app.t('common.back')}</button>
 				</div>
 				<small class="faint">{app.t('sources.stored')}</small>
@@ -377,6 +493,14 @@
 						{/each}
 					</div>
 				{/if}
+				{#if checking}
+					<p class="faint small">{app.t('sources.checking', { done: checking.done, total: checking.total })}</p>
+				{:else if (current as IptvSource).kind === 'm3u' && checkedAt}
+					<p class="faint small">
+						{app.t('sources.checkedSummary', { alive: Math.max(0, new Set(m3uCache.map((c) => c.url)).size - dead.size), total: new Set(m3uCache.map((c) => c.url)).size, when: new Date(checkedAt).toLocaleString(app.lang, { dateStyle: 'short', timeStyle: 'short' }) })}
+						<button class="link" onclick={() => checkM3u(current as IptvSource, m3uCache)}>{app.t('sources.checkAgain')}</button>
+					</p>
+				{/if}
 				<div class="row">
 					<select bind:value={category} onchange={() => loadItems(current as IptvSource)} aria-label={app.t('sources.category')}>
 						{#each categories as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
@@ -404,6 +528,7 @@
 							</button>
 						{/each}
 					</div>
+					{#if !busy && !checking && items.length && !alive.length}<p class="muted">{app.t('sources.categoryDead')}</p>{/if}
 					{#if shown.length > 600}<p class="faint small">{app.t('sources.more', { n: shown.length - 600 })}</p>{/if}
 				{/if}
 			{/if}
@@ -559,5 +684,14 @@
 	}
 	details {
 		margin-top: 4px;
+	}
+	.link {
+		all: unset;
+		cursor: pointer;
+		color: var(--accent);
+		margin-left: 6px;
+	}
+	.link:hover {
+		text-decoration: underline;
 	}
 </style>

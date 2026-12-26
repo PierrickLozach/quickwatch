@@ -370,4 +370,5 @@ pub const COMMANDS: &[&str] = &[
     "external_player_name",
     "open_in_external_player",
     "proxy_test",
+    "source_probe",
 ];

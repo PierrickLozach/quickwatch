@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-source-probe"
+description = "Enables the source_probe command without any pre-configured scope."
+commands.allow = ["source_probe"]
+
+[[permission]]
+identifier = "deny-source-probe"
+description = "Denies the source_probe command without any pre-configured scope."
+commands.deny = ["source_probe"]

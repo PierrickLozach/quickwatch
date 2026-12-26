@@ -380,5 +380,15 @@
 	"sources.err.offline": "The server does not answer. Check the address and your connection.",
 	"sources.err.status": "The server answered with an error ({code}).",
 	"sources.err.invalid": "This server or folder name is not valid.",
-	"sources.err.share": "The share could not be opened ({detail})."
+	"sources.err.share": "The share could not be opened ({detail}).",
+	"sources.checking": "Checking streams… {done}/{total}",
+	"sources.checkedSummary": "{alive} of {total} channels work (checked {when}). Channels that don't answer are hidden.",
+	"sources.checkAgain": "Check again",
+	"sources.allDead": "None of the {n} streams in this playlist answers: it was not added.",
+	"sources.categoryDead": "No channel in this category answers at the moment.",
+	"player.noAnswer": "This stream does not answer. It may be offline: try again later or choose another one.",
+	"player.shareGone": "This network share is no longer in My sources.",
+	"player.fileGone": "This file is no longer on the share (moved or deleted).",
+	"sources.err.badUrl": "This address is not valid: it must start with http:// or https://.",
+	"sources.err.tooLarge": "This list is too large (over 64 MB)."
 }

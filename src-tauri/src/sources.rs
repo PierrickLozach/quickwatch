@@ -14,6 +14,29 @@ use crate::smb::{self, Entry, Share};
 
 const MAX_TEXT: usize = 64 * 1024 * 1024;
 
+/// IPTV servers often refuse unknown clients (Pluto TV answers 400 without
+/// one): present ourselves like the system's own browser.
+#[cfg(target_os = "macos")]
+pub const DEFAULT_UA: &str =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+#[cfg(not(target_os = "macos"))]
+pub const DEFAULT_UA: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0";
+
+pub fn user_agent_or_default(ua: Option<&str>) -> String {
+    ua.map(str::trim).filter(|u| !u.is_empty()).unwrap_or(DEFAULT_UA).to_string()
+}
+
+/// The client used to check streams (shared by the command and the tests).
+pub fn probe_client(user_agent: Option<&str>) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(6))
+        .timeout(Duration::from_secs(10))
+        .user_agent(user_agent_or_default(user_agent))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
 #[derive(Default)]
 pub struct Shares {
     /// Share id (chosen by the UI) -> root folder once connected.
@@ -46,7 +69,7 @@ pub async fn source_fetch(webview: Webview, url: String, user_agent: Option<Stri
     }
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(90))
-        .user_agent(user_agent.filter(|u| !u.trim().is_empty()).unwrap_or_else(|| concat!("Quickwatch/", env!("CARGO_PKG_VERSION")).to_string()))
+        .user_agent(user_agent_or_default(user_agent.as_deref()))
         .build()
         .map_err(|e| e.to_string())?;
     let mut response = client.get(parsed).send().await.map_err(|e| format!("the server cannot be reached: {e}"))?;
@@ -73,6 +96,117 @@ pub fn source_stream_url(webview: Webview, media: State<'_, Arc<MediaServer>>, u
         return Err("only http and https streams can be played".into());
     }
     Ok(media.stream_url(parsed.as_str(), user_agent.as_deref()))
+}
+
+/// Is this stream alive? Opens it like a player would: a playlist must be a
+/// real HLS playlist (and its first variant too), anything else must send
+/// at least some bytes with a success status.
+/// Streams from a list may point anywhere; never let one reach this machine.
+pub fn probe_allowed(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|u| {
+        matches!(u.scheme(), "http" | "https")
+            && !matches!(u.host_str(), None | Some("127.0.0.1") | Some("localhost") | Some("[::1]") | Some("0.0.0.0"))
+    })
+}
+
+pub async fn probe_one(client: &reqwest::Client, url: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(url) else { return false };
+    async fn first_bytes(client: &reqwest::Client, url: url::Url) -> Option<(url::Url, String, Vec<u8>)> {
+        let mut response = client.get(url).header("Range", "bytes=0-65535").send().await.ok()?;
+        if !(response.status().is_success()) {
+            return None;
+        }
+        let final_url = response.url().clone();
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let mut body = Vec::new();
+        while body.len() < 65536 {
+            match response.chunk().await {
+                Ok(Some(chunk)) => body.extend_from_slice(&chunk),
+                _ => break,
+            }
+        }
+        Some((final_url, content_type, body))
+    }
+    /// A media segment (or key, or init file) must answer with data, not a page.
+    async fn segment_ok(client: &reqwest::Client, url: url::Url) -> bool {
+        match first_bytes(client, url).await {
+            Some((_, kind, body)) => !body.is_empty() && !kind.starts_with("text/html"),
+            None => false,
+        }
+    }
+    /// The first segment of a media playlist, resolved against its address.
+    fn first_segment(text: &str, base: &url::Url) -> Option<url::Url> {
+        text.lines()
+            .map(str::trim)
+            .find(|l| !l.is_empty() && !l.starts_with('#'))
+            .and_then(|l| base.join(l).ok())
+    }
+    let is_playlist = |kind: &str, path: &str, text: &str| {
+        kind.contains("mpegurl") || path.to_ascii_lowercase().ends_with(".m3u8") || text.trim_start().starts_with("#EXTM3U")
+    };
+
+    let Some((final_url, content_type, body)) = first_bytes(client, parsed.clone()).await else { return false };
+    let text = String::from_utf8_lossy(&body).into_owned();
+    if !is_playlist(&content_type, parsed.path(), &text) {
+        // A stream or a file: a few bytes, and not an HTML error page.
+        return !body.is_empty() && !content_type.starts_with("text/html");
+    }
+    if !text.trim_start().starts_with("#EXTM3U") {
+        return false;
+    }
+    // Master playlist: follow the first variant.
+    let (media_text, media_url) = if text.contains("#EXT-X-STREAM-INF") {
+        let variant = text
+            .lines()
+            .skip_while(|l| !l.starts_with("#EXT-X-STREAM-INF"))
+            .skip(1)
+            .find(|l| !l.trim().is_empty() && !l.starts_with('#'));
+        let Some(next) = variant.and_then(|v| final_url.join(v.trim()).ok()) else { return false };
+        match first_bytes(client, next).await {
+            Some((u, _, b)) => (String::from_utf8_lossy(&b).into_owned(), u),
+            None => return false,
+        }
+    } else {
+        (text, final_url)
+    };
+    if !media_text.trim_start().starts_with("#EXTM3U") {
+        return false;
+    }
+    // Dead servers often still serve the playlist: the first segment must answer.
+    match first_segment(&media_text, &media_url) {
+        Some(segment) => segment_ok(client, segment).await,
+        None => false,
+    }
+}
+
+/// Check many streams at once; returns one answer per address, in order.
+#[tauri::command]
+pub async fn source_probe(webview: Webview, urls: Vec<String>, user_agent: Option<String>) -> Result<Vec<bool>, String> {
+    ui_only(&webview)?;
+    if urls.len() > 20_000 {
+        return Err("too many streams to check at once".into());
+    }
+    let client = probe_client(user_agent.as_deref())?;
+    let limit = Arc::new(tokio::sync::Semaphore::new(24));
+    let mut tasks = Vec::with_capacity(urls.len());
+    for url in urls {
+        let client = client.clone();
+        let limit = limit.clone();
+        tasks.push(tauri::async_runtime::spawn(async move {
+            let _permit = limit.acquire_owned().await.ok()?;
+            Some(probe_allowed(&url) && probe_one(&client, &url).await)
+        }));
+    }
+    let mut out = Vec::with_capacity(tasks.len());
+    for task in tasks {
+        out.push(matches!(task.await, Ok(Some(true))));
+    }
+    Ok(out)
 }
 
 #[derive(Serialize)]
@@ -226,3 +360,108 @@ pub async fn proxy_test(webview: Webview, proxy: String) -> Result<ProxyCheck, S
     let field = |name: &str| text.lines().find_map(|l| l.strip_prefix(&format!("{name}="))).unwrap_or("").to_string();
     Ok(ProxyCheck { ip: field("ip"), country: field("loc") })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Local HTTP server answering fixed routes.
+    fn serve(routes: Vec<(&'static str, &'static str, &'static str)>) -> String {
+        let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+        let port = server.server_addr().to_ip().unwrap().port();
+        std::thread::spawn(move || {
+            for request in server.incoming_requests() {
+                let path = request.url().to_string();
+                match routes.iter().find(|(p, _, _)| *p == path) {
+                    Some((_, kind, body)) => {
+                        let header = tiny_http::Header::from_bytes(&b"Content-Type"[..], kind.as_bytes()).unwrap();
+                        let _ = request.respond(tiny_http::Response::from_string(*body).with_header(header));
+                    }
+                    None => {
+                        let _ = request.respond(tiny_http::Response::empty(404));
+                    }
+                }
+            }
+        });
+        format!("http://127.0.0.1:{port}")
+    }
+
+    #[test]
+    fn probes_streams_like_a_player() {
+        let base = serve(vec![
+            ("/live.m3u8", "application/vnd.apple.mpegurl", "#EXTM3U\n#EXTINF:6,\nseg1.ts\n"),
+            ("/seg1.ts", "video/mp2t", "G@....."),
+            ("/v/a.ts", "video/mp2t", "G@....."),
+            ("/no-segments.m3u8", "application/vnd.apple.mpegurl", "#EXTM3U\n#EXTINF:6,\nmissing.ts\n"),
+            ("/master.m3u8", "application/vnd.apple.mpegurl", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv/index.m3u8\n"),
+            ("/v/index.m3u8", "application/vnd.apple.mpegurl", "#EXTM3U\n#EXTINF:6,\na.ts\n"),
+            ("/broken-master.m3u8", "application/vnd.apple.mpegurl", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nmissing.m3u8\n"),
+            ("/html.m3u8", "text/html", "<html>offline</html>"),
+            ("/empty.m3u8", "application/vnd.apple.mpegurl", "#EXTM3U\n"),
+            ("/movie.mp4", "video/mp4", "....ftyp"),
+            ("/page", "text/html", "<html>error</html>"),
+        ]);
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let client = reqwest::Client::builder().timeout(Duration::from_secs(5)).build().unwrap();
+        let check = |path: &str| rt.block_on(probe_one(&client, &format!("{base}{path}")));
+        assert!(check("/live.m3u8"));
+        assert!(check("/master.m3u8"));
+        assert!(!check("/broken-master.m3u8"));
+        assert!(!check("/html.m3u8"));
+        assert!(!check("/empty.m3u8"));
+        // The playlist answers but its video segments are gone.
+        assert!(!check("/no-segments.m3u8"));
+        assert!(check("/movie.mp4"));
+        assert!(!check("/page"));
+        assert!(!check("/nothing-here.m3u8"));
+        // Unreachable server.
+        assert!(!rt.block_on(probe_one(&client, "http://127.0.0.1:1/x.m3u8")));
+        // Lists cannot make Quickwatch reach this machine.
+        assert!(!probe_allowed("http://127.0.0.1:8080/x.m3u8"));
+        assert!(!probe_allowed("http://localhost/x"));
+        assert!(!probe_allowed("file:///etc/passwd"));
+        assert!(probe_allowed("http://99.27.51.147:8080/M6/index.m3u8"));
+    }
+}
+
+#[cfg(test)]
+mod live {
+    use super::*;
+
+    /// QW_M3U=/tmp/fr.m3u cargo test probe_live_playlist -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn probe_live_playlist() {
+        let text = std::fs::read_to_string(std::env::var("QW_M3U").unwrap()).unwrap();
+        let urls: Vec<String> = text.lines().map(str::trim).filter(|l| l.starts_with("http")).map(String::from).collect();
+        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let client = probe_client(None).unwrap();
+        let started = std::time::Instant::now();
+        let results: Vec<bool> = rt.block_on(async {
+            let limit = Arc::new(tokio::sync::Semaphore::new(24));
+            let tasks: Vec<_> = urls
+                .iter()
+                .cloned()
+                .map(|u| {
+                    let client = client.clone();
+                    let limit = limit.clone();
+                    tokio::spawn(async move {
+                        let _p = limit.acquire_owned().await.unwrap();
+                        probe_allowed(&u) && probe_one(&client, &u).await
+                    })
+                })
+                .collect();
+            let mut out = Vec::new();
+            for t in tasks {
+                out.push(t.await.unwrap_or(false));
+            }
+            out
+        });
+        let alive = results.iter().filter(|b| **b).count();
+        println!("{alive} of {} streams alive, checked in {:?}", urls.len(), started.elapsed());
+        for (u, ok) in urls.iter().zip(&results).filter(|(_, ok)| !**ok) {
+            println!("  {} {}", if *ok { "OK  " } else { "DEAD" }, u);
+        }
+    }
+}
+

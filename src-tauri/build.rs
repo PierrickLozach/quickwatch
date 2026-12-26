@@ -43,6 +43,7 @@ fn main() {
         "external_player_name",
         "open_in_external_player",
         "proxy_test",
+        "source_probe",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

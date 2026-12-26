@@ -76,6 +76,7 @@ export const api = {
 	externalPlayerName: () => invoke<string | null>('external_player_name'),
 	openExternalPlayer: (target: { url?: string; shareId?: string; path?: string }) =>
 		invoke<void>('open_in_external_player', { url: target.url ?? null, shareId: target.shareId ?? null, path: target.path ?? null }),
+	probeStreams: (urls: string[], userAgent?: string) => invoke<boolean[]>('source_probe', { urls, userAgent: userAgent || null }),
 	proxyTest: (proxy: string) => invoke<{ ip: string; country: string }>('proxy_test', { proxy }),
 	displayLinkSet: (running: boolean) => invoke<void>('displaylink_set', { running }),
 

@@ -17,6 +17,43 @@ export interface IptvSource {
 	url: string;
 	/** Some providers only answer known players; leave empty for the default. */
 	userAgent: string;
+	/** M3U: last stream check (dead stream addresses are hidden). */
+	checked?: StreamCheck | null;
+}
+
+export interface StreamCheck {
+	at: number;
+	total: number;
+	dead: string[];
+}
+
+/** Lists change: check them again after a day. */
+export const RECHECK_AFTER = 24 * 60 * 60 * 1000;
+
+export function needsCheck(check: StreamCheck | null | undefined, now: number): boolean {
+	return !check || now - check.at > RECHECK_AFTER;
+}
+
+/**
+ * Check streams in batches and report each batch as it finishes, so dead
+ * channels disappear progressively instead of after the whole list.
+ */
+export async function checkStreams(
+	urls: string[],
+	probe: (batch: string[]) => Promise<boolean[]>,
+	onBatch: (dead: string[], done: number) => void,
+	batchSize = 96
+): Promise<Set<string>> {
+	const unique = [...new Set(urls)];
+	const dead = new Set<string>();
+	for (let i = 0; i < unique.length; i += batchSize) {
+		const batch = unique.slice(i, i + batchSize);
+		const alive = await probe(batch);
+		const lost = batch.filter((_, j) => !alive[j]);
+		for (const u of lost) dead.add(u);
+		onBatch(lost, Math.min(unique.length, i + batch.length));
+	}
+	return dead;
 }
 
 export interface ShareSource {

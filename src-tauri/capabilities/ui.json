@@ -49,6 +49,7 @@
     "allow-smb-disconnect",
     "allow-external-player-name",
     "allow-open-in-external-player",
-    "allow-proxy-test"
+    "allow-proxy-test",
+    "allow-source-probe"
   ]
 }

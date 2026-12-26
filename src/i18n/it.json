@@ -380,5 +380,15 @@
 	"sources.err.offline": "Il server non risponde. Controlla l'indirizzo e la connessione.",
 	"sources.err.status": "Il server ha risposto con un errore ({code}).",
 	"sources.err.invalid": "Questo nome di server o cartella non è valido.",
-	"sources.err.share": "Non è stato possibile aprire la condivisione ({detail})."
+	"sources.err.share": "Non è stato possibile aprire la condivisione ({detail}).",
+	"sources.checking": "Verifica dei flussi… {done}/{total}",
+	"sources.checkedSummary": "Funzionano {alive} canali su {total} (verificato il {when}). I canali che non rispondono sono nascosti.",
+	"sources.checkAgain": "Verifica di nuovo",
+	"sources.allDead": "Nessuno dei {n} flussi di questa playlist risponde: non è stata aggiunta.",
+	"sources.categoryDead": "Nessun canale di questa categoria risponde al momento.",
+	"player.noAnswer": "Questo flusso non risponde. Forse è offline: riprova più tardi o scegline un altro.",
+	"player.shareGone": "Questa condivisione di rete non è più in Le mie fonti.",
+	"player.fileGone": "Questo file non è più nella condivisione (spostato o eliminato).",
+	"sources.err.badUrl": "Questo indirizzo non è valido: deve iniziare con http:// o https://.",
+	"sources.err.tooLarge": "Questo elenco è troppo grande (oltre 64 MB)."
 }

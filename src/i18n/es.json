@@ -380,5 +380,15 @@
 	"sources.err.offline": "El servidor no responde. Comprueba la dirección y tu conexión.",
 	"sources.err.status": "El servidor ha respondido con un error ({code}).",
 	"sources.err.invalid": "Este nombre de servidor o de carpeta no es válido.",
-	"sources.err.share": "No se ha podido abrir la carpeta compartida ({detail})."
+	"sources.err.share": "No se ha podido abrir la carpeta compartida ({detail}).",
+	"sources.checking": "Comprobando flujos… {done}/{total}",
+	"sources.checkedSummary": "Funcionan {alive} de {total} canales (comprobado el {when}). Los canales que no responden están ocultos.",
+	"sources.checkAgain": "Volver a comprobar",
+	"sources.allDead": "Ninguno de los {n} flujos de esta lista responde: no se ha añadido.",
+	"sources.categoryDead": "Ningún canal de esta categoría responde en este momento.",
+	"player.noAnswer": "Este flujo no responde. Puede que esté desconectado: inténtalo más tarde o elige otro.",
+	"player.shareGone": "Esta carpeta de red ya no está en Mis fuentes.",
+	"player.fileGone": "Este archivo ya no está en la carpeta compartida (movido o eliminado).",
+	"sources.err.badUrl": "Esta dirección no es válida: debe empezar por http:// o https://.",
+	"sources.err.tooLarge": "Esta lista es demasiado grande (más de 64 MB)."
 }

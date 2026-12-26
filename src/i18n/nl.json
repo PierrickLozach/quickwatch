@@ -380,5 +380,15 @@
 	"sources.err.offline": "De server antwoordt niet. Controleer het adres en je verbinding.",
 	"sources.err.status": "De server antwoordde met een fout ({code}).",
 	"sources.err.invalid": "Deze server- of mapnaam is niet geldig.",
-	"sources.err.share": "De share kon niet worden geopend ({detail})."
+	"sources.err.share": "De share kon niet worden geopend ({detail}).",
+	"sources.checking": "Streams controleren… {done}/{total}",
+	"sources.checkedSummary": "{alive} van {total} zenders werken (gecontroleerd op {when}). Zenders die niet antwoorden zijn verborgen.",
+	"sources.checkAgain": "Opnieuw controleren",
+	"sources.allDead": "Geen van de {n} streams in deze playlist antwoordt: hij is niet toegevoegd.",
+	"sources.categoryDead": "Geen zender in deze categorie antwoordt op dit moment.",
+	"player.noAnswer": "Deze stream antwoordt niet. Misschien is hij offline: probeer het later opnieuw of kies een andere.",
+	"player.shareGone": "Deze netwerkshare staat niet meer in Mijn bronnen.",
+	"player.fileGone": "Dit bestand staat niet meer op de share (verplaatst of verwijderd).",
+	"sources.err.badUrl": "Dit adres is niet geldig: het moet beginnen met http:// of https://.",
+	"sources.err.tooLarge": "Deze lijst is te groot (meer dan 64 MB)."
 }

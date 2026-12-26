@@ -28,6 +28,27 @@
 	let error = $state('');
 	let externalName = $state<string | null>(null);
 	let destroy: (() => void) | null = null;
+	let watchdog: ReturnType<typeof setTimeout> | undefined;
+
+	/** Address of a file on a share, reconnecting the share if needed. */
+	async function localUrl(file: { shareId: string; path: string }): Promise<string> {
+		try {
+			return await api.smbFileUrl(file.shareId, file.path);
+		} catch (e) {
+			if (!/not connected/.test(String(e))) throw e;
+			if (!(await app.ensureShare(file.shareId))) throw new Error('shareGone');
+			return await api.smbFileUrl(file.shareId, file.path);
+		}
+	}
+
+	function explain(e: unknown): string {
+		const text = String(e instanceof Error ? e.message : e);
+		if (text === 'shareGone') return app.t('player.shareGone');
+		if (/cannot be reached/.test(text)) return app.t('sources.err.unreachable', { server: text.replace(/ cannot be reached.*$/, '') });
+		if (/user name or password was refused/.test(text)) return app.t('sources.err.refused');
+		if (/not in a shared folder|No such file|os error 2/i.test(text)) return app.t('player.fileGone');
+		return text;
+	}
 	const engine = $derived(engineFor(url, ext));
 
 	async function start() {
@@ -39,14 +60,22 @@
 		}
 		let src: string;
 		try {
-			src = local ? await api.smbFileUrl(local.shareId, local.path) : await api.streamUrl(url, userAgent);
+			src = local ? await localUrl(local) : await api.streamUrl(url, userAgent);
 		} catch (e) {
-			error = String(e);
+			error = explain(e);
 			return;
 		}
 		const fail = (detail: string) => {
-			error = app.t('player.failed', { detail });
+			if (!error) error = app.t('player.failed', { detail });
+			clearTimeout(watchdog);
 		};
+		// The engines report some failures only as an error on the element
+		// (the crossed-out play icon), and dead servers sometimes never answer.
+		video.addEventListener('error', () => fail(video?.error?.message || `code ${video?.error?.code ?? '?'}`), { once: true });
+		video.addEventListener('playing', () => clearTimeout(watchdog), { once: true });
+		watchdog = setTimeout(() => {
+			if (video && video.readyState < 2 && !error) error = app.t('player.noAnswer');
+		}, 20000);
 		if (engine === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
 			const { default: Hls } = await import('hls.js/light');
 			if (!Hls.isSupported()) return fail('HLS');
@@ -110,6 +139,7 @@
 	onDestroy(() => {
 		remember();
 		clearInterval(timer);
+		clearTimeout(watchdog);
 		window.removeEventListener('keydown', keys);
 		destroy?.();
 		if (video) {

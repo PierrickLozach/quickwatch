@@ -182,6 +182,7 @@ pub fn run() {
             sources::external_player_name,
             sources::open_in_external_player,
             sources::proxy_test,
+            sources::source_probe,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Quickwatch");

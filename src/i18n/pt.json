@@ -380,5 +380,15 @@
 	"sources.err.offline": "O servidor não responde. Verifique o endereço e a sua ligação.",
 	"sources.err.status": "O servidor respondeu com um erro ({code}).",
 	"sources.err.invalid": "Este nome de servidor ou de pasta não é válido.",
-	"sources.err.share": "Não foi possível abrir a partilha ({detail})."
+	"sources.err.share": "Não foi possível abrir a partilha ({detail}).",
+	"sources.checking": "A verificar os fluxos… {done}/{total}",
+	"sources.checkedSummary": "Funcionam {alive} de {total} canais (verificado em {when}). Os canais que não respondem estão ocultos.",
+	"sources.checkAgain": "Verificar de novo",
+	"sources.allDead": "Nenhum dos {n} fluxos desta lista responde: não foi acrescentada.",
+	"sources.categoryDead": "Nenhum canal desta categoria responde neste momento.",
+	"player.noAnswer": "Este fluxo não responde. Pode estar offline: tente mais tarde ou escolha outro.",
+	"player.shareGone": "Esta partilha de rede já não está em As minhas fontes.",
+	"player.fileGone": "Este ficheiro já não está na partilha (movido ou eliminado).",
+	"sources.err.badUrl": "Este endereço não é válido: tem de começar por http:// ou https://.",
+	"sources.err.tooLarge": "Esta lista é demasiado grande (mais de 64 MB)."
 }

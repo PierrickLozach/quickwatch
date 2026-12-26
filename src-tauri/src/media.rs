@@ -298,10 +298,7 @@ fn serve_remote(
     if matches!(url.host_str(), Some("127.0.0.1") | Some("localhost") | Some("[::1]") | Some("0.0.0.0")) {
         return respond_status(request, 403);
     }
-    let mut upstream = http.get(url.clone()).header(
-        "User-Agent",
-        user_agent.unwrap_or(concat!("Quickwatch/", env!("CARGO_PKG_VERSION"))),
-    );
+    let mut upstream = http.get(url.clone()).header("User-Agent", crate::sources::user_agent_or_default(user_agent));
     if let Some(range) = range {
         upstream = upstream.header("Range", range);
     }

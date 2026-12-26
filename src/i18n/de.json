@@ -380,5 +380,15 @@
 	"sources.err.offline": "Der Server antwortet nicht. Prüfen Sie die Adresse und Ihre Verbindung.",
 	"sources.err.status": "Der Server hat mit einem Fehler geantwortet ({code}).",
 	"sources.err.invalid": "Dieser Server- oder Ordnername ist ungültig.",
-	"sources.err.share": "Die Freigabe konnte nicht geöffnet werden ({detail})."
+	"sources.err.share": "Die Freigabe konnte nicht geöffnet werden ({detail}).",
+	"sources.checking": "Streams werden geprüft… {done}/{total}",
+	"sources.checkedSummary": "{alive} von {total} Sendern funktionieren (geprüft am {when}). Sender, die nicht antworten, werden ausgeblendet.",
+	"sources.checkAgain": "Erneut prüfen",
+	"sources.allDead": "Keiner der {n} Streams dieser Playlist antwortet: Sie wurde nicht hinzugefügt.",
+	"sources.categoryDead": "Kein Sender dieser Kategorie antwortet im Moment.",
+	"player.noAnswer": "Dieser Stream antwortet nicht. Er ist vielleicht offline: Versuchen Sie es später erneut oder wählen Sie einen anderen.",
+	"player.shareGone": "Diese Netzwerkfreigabe ist nicht mehr in Meine Quellen.",
+	"player.fileGone": "Diese Datei ist nicht mehr auf der Freigabe (verschoben oder gelöscht).",
+	"sources.err.badUrl": "Diese Adresse ist ungültig: Sie muss mit http:// oder https:// beginnen.",
+	"sources.err.tooLarge": "Diese Liste ist zu groß (über 64 MB)."
 }

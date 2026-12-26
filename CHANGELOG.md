@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1 (2026-12-26)
+
+- **IPTV streams are checked before they are shown.** Adding an M3U playlist opens every stream
+  like a player would (playlist, first variant, first video segment); dead channels are hidden,
+  and a playlist where nothing answers is not added. The check runs again every 24 hours, and
+  "Check again" runs it on demand. Xtream channels are checked as each category opens.
+- Streams are requested with the system browser's identity: some servers (Pluto TV) refused the
+  app before. On the iptv-org French list, 217 of 246 channels work, against 153 before.
+- Resuming a video from a network share after a restart reconnects the share by itself and plays
+  at once (it showed "this share is not connected").
+- When a stream fails, the player says so in plain words instead of a crossed-out play icon,
+  also when the server never answers (after 20 seconds).
+- Remaining English error messages in "My sources" are translated.
+- `npm run check:sources` checks every built-in data source (services, catalogue, ad-block lists,
+  Lemmy communities).
+
 ## 1.1.0 (2026-12-25)
 
 - **Video and audio formats**, set once for every service: maximum picture size (480p to 4K),

@@ -380,5 +380,15 @@
 	"sources.err.offline": "Le serveur ne répond pas. Vérifiez l'adresse et votre connexion.",
 	"sources.err.status": "Le serveur a répondu par une erreur ({code}).",
 	"sources.err.invalid": "Ce nom de serveur ou de dossier n'est pas valide.",
-	"sources.err.share": "Le partage n'a pas pu être ouvert ({detail})."
+	"sources.err.share": "Le partage n'a pas pu être ouvert ({detail}).",
+	"sources.checking": "Vérification des flux… {done}/{total}",
+	"sources.checkedSummary": "{alive} chaînes sur {total} fonctionnent (vérifié le {when}). Les chaînes qui ne répondent pas sont masquées.",
+	"sources.checkAgain": "Vérifier à nouveau",
+	"sources.allDead": "Aucun des {n} flux de cette playlist ne répond : elle n'a pas été ajoutée.",
+	"sources.categoryDead": "Aucune chaîne de cette catégorie ne répond pour le moment.",
+	"player.noAnswer": "Ce flux ne répond pas. Il est peut-être hors ligne : réessayez plus tard ou choisissez-en un autre.",
+	"player.shareGone": "Ce partage réseau ne fait plus partie de Mes sources.",
+	"player.fileGone": "Ce fichier n'est plus sur le partage (déplacé ou supprimé).",
+	"sources.err.badUrl": "Cette adresse n'est pas valide : elle doit commencer par http:// ou https://.",
+	"sources.err.tooLarge": "Cette liste est trop volumineuse (plus de 64 Mo)."
 }
