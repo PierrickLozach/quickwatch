@@ -39,8 +39,10 @@ pub fn store_save(webview: Webview, store: State<'_, Store>, name: String, value
 
 /// Settings the native side needs. `reload_views` closes the open services so
 /// they get the new playback options (sign-ins are kept).
+/// Async: on Windows, a command that creates or changes a page must not run
+/// on the main thread (WebView2 deadlocks), so it runs on a worker thread.
 #[tauri::command]
-pub fn native_settings_set(
+pub async fn native_settings_set(
     webview: Webview,
     app: AppHandle,
     state: State<'_, AppState>,
@@ -67,7 +69,7 @@ pub fn native_settings_set(
 }
 
 #[tauri::command]
-pub fn browser_open(
+pub async fn browser_open(
     webview: Webview,
     app: AppHandle,
     browser: State<'_, Arc<Browser>>,
@@ -75,32 +77,34 @@ pub fn browser_open(
     url: Option<String>,
 ) -> CmdResult<()> {
     ui_only(&webview)?;
-    browser.open(&app, spec, url)
+    let id = spec.id.clone();
+    log::info!("opening {id}");
+    browser.open(&app, spec, url).inspect_err(|e| log::error!("opening {id} failed: {e}"))
 }
 
 #[tauri::command]
-pub fn browser_hide(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, pause: bool) -> CmdResult<()> {
+pub async fn browser_hide(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, pause: bool) -> CmdResult<()> {
     ui_only(&webview)?;
     browser.hide(&app, pause);
     Ok(())
 }
 
 #[tauri::command]
-pub fn browser_reveal(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>) -> CmdResult<()> {
+pub async fn browser_reveal(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>) -> CmdResult<()> {
     ui_only(&webview)?;
     browser.reveal(&app);
     Ok(())
 }
 
 #[tauri::command]
-pub fn browser_bounds(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, bounds: Bounds) -> CmdResult<()> {
+pub async fn browser_bounds(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, bounds: Bounds) -> CmdResult<()> {
     ui_only(&webview)?;
     browser.set_bounds(&app, bounds);
     Ok(())
 }
 
 #[tauri::command]
-pub fn browser_nav(
+pub async fn browser_nav(
     webview: Webview,
     app: AppHandle,
     browser: State<'_, Arc<Browser>>,
@@ -112,7 +116,7 @@ pub fn browser_nav(
 }
 
 #[tauri::command]
-pub fn browser_seek(
+pub async fn browser_seek(
     webview: Webview,
     app: AppHandle,
     browser: State<'_, Arc<Browser>>,
@@ -124,7 +128,7 @@ pub fn browser_seek(
 }
 
 #[tauri::command]
-pub fn browser_close(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, provider: String) -> CmdResult<()> {
+pub async fn browser_close(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, provider: String) -> CmdResult<()> {
     ui_only(&webview)?;
     browser.close(&app, &provider);
     Ok(())
@@ -143,7 +147,7 @@ pub async fn browser_probe(
 }
 
 #[tauri::command]
-pub fn browser_cinema(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, on: bool) -> CmdResult<()> {
+pub async fn browser_cinema(webview: Webview, app: AppHandle, browser: State<'_, Arc<Browser>>, on: bool) -> CmdResult<()> {
     ui_only(&webview)?;
     browser.set_cinema(&app, on);
     Ok(())

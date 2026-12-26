@@ -225,6 +225,22 @@ fn profile_id(service: &str) -> [u8; 16] {
     out
 }
 
+/// Edge (WebView2) options. Every page sharing a data folder must be
+/// created with exactly the same options, or WebView2 refuses to create it,
+/// so the interface and the services all use this one string.
+/// QW_WEBVIEW2_EXTRA adds options for testing (e.g. a debugging port).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn webview2_args() -> String {
+    let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required");
+    if let Ok(extra) = std::env::var("QW_WEBVIEW2_EXTRA") {
+        if !extra.trim().is_empty() {
+            args.push(' ');
+            args.push_str(extra.trim());
+        }
+    }
+    args
+}
+
 fn allowed_navigation(url: &url::Url) -> bool {
     matches!(url.scheme(), "https" | "http" | "about" | "blob" | "data")
 }
@@ -277,6 +293,9 @@ impl Browser {
                 if payload.url().scheme() == "about" {
                     return;
                 }
+                if matches!(payload.event(), PageLoadEvent::Finished) {
+                    log::info!("page loaded: {}", payload.url().host_str().unwrap_or(""));
+                }
                 let event = PageEvent {
                     provider: provider_id.clone(),
                     url: payload.url().to_string(),
@@ -315,11 +334,7 @@ impl Browser {
         }
         #[cfg(windows)]
         {
-            // Keep WebView2's defaults, and never let it exit fullscreen video
-            // into a different presentation path.
-            builder = builder.additional_browser_args(
-                "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required",
-            );
+            builder = builder.additional_browser_args(&webview2_args());
         }
         if settings.keep_playing {
             // Keep timers, players and ads running when the window is in the
@@ -345,6 +360,7 @@ impl Browser {
             }
         }
         let rect = self.rect(app);
+        log::info!("creating the page of {} (ad blocker {block_ads}, proxy {})", spec.id, settings.proxy_for(&spec.id).is_some());
         let webview = window.add_child(builder, rect.position, rect.size).map_err(|e| e.to_string())?;
         if block_ads {
             crate::adblock::attach(app, &webview, spec.hosts.clone());

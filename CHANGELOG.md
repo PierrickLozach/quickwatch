@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.3 (2026-12-26)
+
+- **Windows: services did not load** (blank page). Opening a service created its page from a
+  command running on the main thread, which WebView2 never finishes on Windows. These commands now
+  run on a worker thread. Tested in a Windows 11 VM: Canal+, Netflix, Prime Video, Disney+,
+  france.tv, ARTE and YouTube load; Widevine-protected video plays.
+- **Native Windows on ARM build** (Snapdragon PCs, Windows VMs on Apple Silicon) next to x64.
+- **Log file** (quickwatch.log in the app's log folder), so problems leave a trace on Windows.
+- No console window next to the app on Windows.
+- Screen change log: a change is credited to Quickwatch only when it lands on the exact mode
+  Quickwatch asked for; anything else (a driver, Windows) is logged as external.
+
 ## 1.1.2 (2026-12-26)
 
 - **AVI, MKV, WMV and other formats play in the built-in player**, converted on the fly by

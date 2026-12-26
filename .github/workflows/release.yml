@@ -26,6 +26,10 @@ jobs:
             args: --target universal-apple-darwin
           - os: windows-latest
             args: ''
+          # Native build for Windows on ARM (Surface, Snapdragon PCs, VMs on Apple Silicon).
+          - os: windows-latest
+            args: --target aarch64-pc-windows-msvc
+            rust_targets: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     env:
       NODE_ENV: production
@@ -39,7 +43,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.rust_targets || '' }}
 
       - uses: swatinem/rust-cache@v2
         with:

@@ -67,6 +67,9 @@ struct Inner {
     restores: VecDeque<Instant>,
     gave_up: bool,
     ours_until: Option<Instant>,
+    /// The mode (and HDR state) Quickwatch just asked for: only a change to
+    /// exactly this is logged as Quickwatch's; anything else is external.
+    ours_target: Option<(DisplayMode, Option<bool>)>,
     applied_once: bool,
 }
 
@@ -113,7 +116,11 @@ impl Watchdog {
         if state.is_playing() && !force {
             return Err("playbackActive".into());
         }
-        self.inner.lock().ours_until = Some(Instant::now() + Duration::from_secs(6));
+        {
+            let mut inner = self.inner.lock();
+            inner.ours_until = Some(Instant::now() + Duration::from_secs(6));
+            inner.ours_target = Some((mode.clone(), None));
+        }
         super::apply(display_id, mode, scope)
     }
 
@@ -129,7 +136,10 @@ impl Watchdog {
         if let Some(hdr) = lock.hdr {
             if let Ok((_, Some(state))) = super::current(&lock.display_id) {
                 if state.supported && state.enabled != hdr {
-                    self.inner.lock().ours_until = Some(Instant::now() + Duration::from_secs(6));
+                    let mut inner = self.inner.lock();
+                    inner.ours_until = Some(Instant::now() + Duration::from_secs(6));
+                    inner.ours_target = Some((lock.mode.clone(), Some(hdr)));
+                    drop(inner);
                     let _ = super::set_hdr(&lock.display_id, hdr);
                 }
             }
@@ -190,7 +200,13 @@ impl Watchdog {
                 let mode_changed = !prev_mode.same_signal(&current.0) || prev_mode.width != current.0.width;
                 let hdr_changed = prev_hdr.as_ref().map(|h| h.enabled) != current.1.as_ref().map(|h| h.enabled);
                 if mode_changed || hdr_changed {
-                    let ours = inner.ours_until.map(|t| Instant::now() < t).unwrap_or(false);
+                    let recent = inner.ours_until.map(|t| Instant::now() < t).unwrap_or(false);
+                    let ours = recent
+                        && inner.ours_target.as_ref().is_some_and(|(mode, hdr)| {
+                            mode.same_signal(&current.0)
+                                && mode.width == current.0.width
+                                && hdr.is_none_or(|h| current.1.as_ref().map(|c| c.enabled) == Some(h))
+                        });
                     let event = DisplayEvent {
                         at: now_ms(),
                         display_id: id.to_string(),
@@ -244,6 +260,7 @@ impl Watchdog {
                         } else {
                             inner.restores.push_back(Instant::now());
                             inner.ours_until = Some(Instant::now() + Duration::from_secs(6));
+                            inner.ours_target = Some((lock.mode.clone(), lock.hdr));
                             restore = Some((lock, mode_off, hdr_off));
                         }
                     }

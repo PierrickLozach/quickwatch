@@ -4,6 +4,7 @@ mod adblock;
 mod browser;
 mod commands;
 mod display;
+mod logfile;
 mod media;
 mod mp4fix;
 mod smb;
@@ -63,7 +64,12 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .build()?;
     let scale = window.scale_factor()?;
     let size = window.inner_size()?.to_logical::<f64>(scale);
-    let ui = tauri::webview::WebviewBuilder::new(UI_WEBVIEW, WebviewUrl::App("index.html".into())).auto_resize();
+    #[allow(unused_mut)]
+    let mut ui = tauri::webview::WebviewBuilder::new(UI_WEBVIEW, WebviewUrl::App("index.html".into())).auto_resize();
+    #[cfg(windows)]
+    {
+        ui = ui.additional_browser_args(&browser::webview2_args());
+    }
     window.add_child(ui, LogicalPosition::new(0.0, 0.0), LogicalSize::new(size.width, size.height))?;
     Ok(())
 }
@@ -81,6 +87,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            if let Ok(dir) = app.path().app_log_dir() {
+                logfile::init(&dir);
+            }
             let data_dir = app.path().app_data_dir()?;
             let store = Store::new(data_dir)?;
             app.manage(AppState::default());
