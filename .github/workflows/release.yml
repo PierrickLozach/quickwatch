@@ -96,3 +96,17 @@ jobs:
           APP=$(find src-tauri/target -path '*bundle/macos/Quickwatch.app' -maxdepth 6 | head -1)
           codesign --verify --deep --strict "$APP"
           codesign -d -r- "$APP" 2>&1 | tee /dev/stderr | grep -q 'certificate leaf = H"62ecc72980a24f84c37c62578c89b5fd8dd0b31a"'
+
+      # A console program opens a terminal next to the app and keeps it open
+      # after closing the window (seen in 1.1.2): the Windows build must be a
+      # windowed (GUI) program.
+      - name: Check the Windows program type
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem src-tauri/target -Recurse -Filter quickwatch.exe | Where-Object FullName -match '\\release\\quickwatch.exe$' | Select-Object -First 1
+          $b = [IO.File]::ReadAllBytes($exe.FullName)
+          $pe = [BitConverter]::ToInt32($b, 60)
+          $subsystem = [BitConverter]::ToUInt16($b, $pe + 24 + 68)
+          "$($exe.FullName): subsystem $subsystem (2 = windowed, 3 = console)"
+          if ($subsystem -ne 2) { throw "quickwatch.exe is not a windowed program" }
