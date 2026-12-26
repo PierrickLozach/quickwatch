@@ -76,6 +76,11 @@ export const api = {
 	externalPlayerName: () => invoke<string | null>('external_player_name'),
 	openExternalPlayer: (target: { url?: string; shareId?: string; path?: string }) =>
 		invoke<void>('open_in_external_player', { url: target.url ?? null, shareId: target.shareId ?? null, path: target.path ?? null }),
+	uiLog: (message: string) => invoke<boolean>('ui_log', { message }).catch(() => false),
+	localPlay: (id: string, path: string) => invoke<{ url: string; mode: 'direct' | 'converted' }>('local_play', { id, path }),
+	remotePlay: (url: string, userAgent?: string) => invoke<{ url: string; mode: 'direct' | 'converted' }>('remote_play', { url, userAgent: userAgent || null }),
+	transcodeStop: () => invoke<void>('transcode_stop').catch(() => {}),
+	transcodeAvailable: () => invoke<boolean>('transcode_available').catch(() => false),
 	probeStreams: (urls: string[], userAgent?: string) => invoke<boolean[]>('source_probe', { urls, userAgent: userAgent || null }),
 	proxyTest: (proxy: string) => invoke<{ ip: string; country: string }>('proxy_test', { proxy }),
 	displayLinkSet: (running: boolean) => invoke<void>('displaylink_set', { running }),

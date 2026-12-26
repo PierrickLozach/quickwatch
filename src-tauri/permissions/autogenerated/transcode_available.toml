@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcode-available"
+description = "Enables the transcode_available command without any pre-configured scope."
+commands.allow = ["transcode_available"]
+
+[[permission]]
+identifier = "deny-transcode-available"
+description = "Denies the transcode_available command without any pre-configured scope."
+commands.deny = ["transcode_available"]

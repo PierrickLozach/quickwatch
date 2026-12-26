@@ -44,6 +44,11 @@ fn main() {
         "open_in_external_player",
         "proxy_test",
         "source_probe",
+        "ui_log",
+        "local_play",
+        "remote_play",
+        "transcode_stop",
+        "transcode_available",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

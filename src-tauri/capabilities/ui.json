@@ -50,6 +50,11 @@
     "allow-external-player-name",
     "allow-open-in-external-player",
     "allow-proxy-test",
-    "allow-source-probe"
+    "allow-source-probe",
+    "allow-ui-log",
+    "allow-local-play",
+    "allow-remote-play",
+    "allow-transcode-stop",
+    "allow-transcode-available"
   ]
 }

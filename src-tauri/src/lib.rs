@@ -5,12 +5,14 @@ mod browser;
 mod commands;
 mod display;
 mod media;
+mod mp4fix;
 mod smb;
 mod sources;
 mod displaylink;
 mod social;
 mod state;
 mod store;
+mod transcode;
 mod updates;
 #[cfg(target_os = "macos")]
 pub(crate) mod webcrypto_key;
@@ -90,7 +92,8 @@ pub fn run() {
             adblock.spawn_refresh(app.handle().clone());
             #[cfg(target_os = "macos")]
             adblock::macos::compile(app.handle(), &adblock);
-            app.manage(Arc::new(media::MediaServer::start()?));
+            let cache = app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir().join("quickwatch"));
+            app.manage(Arc::new(media::MediaServer::start(transcode::Transcoder::new(cache))?));
             app.manage(Arc::new(sources::Shares::default()));
             let browser = Arc::new(Browser::default());
             app.manage(browser.clone());
@@ -183,6 +186,11 @@ pub fn run() {
             sources::open_in_external_player,
             sources::proxy_test,
             sources::source_probe,
+            sources::ui_log,
+            sources::local_play,
+            sources::remote_play,
+            sources::transcode_stop,
+            sources::transcode_available,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Quickwatch");

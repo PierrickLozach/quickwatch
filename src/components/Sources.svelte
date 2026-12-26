@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { api } from '../lib/api';
 	import { app } from '../lib/app.svelte';
 	import {
@@ -65,10 +65,35 @@
 		await api.storeSave('sources', $state.snapshot(doc));
 	}
 
+	// --- Coming back where you were -----------------------------------------
+	let content: HTMLElement | undefined = $state();
+	const scroll: Record<string, number> = { ...(app.sourcesView?.scroll ?? {}) };
+	const place = () => (isShare ? `share:${selected}:${folder}` : `tv:${selected}:${tab}:${category}`);
+	function keepScroll() {
+		if (content && selected) scroll[place()] = content.scrollTop;
+	}
+	async function restoreScroll() {
+		await tick();
+		// Let the grid lay out (images keep their size, so one frame is enough).
+		requestAnimationFrame(() => {
+			if (content) content.scrollTop = scroll[place()] ?? 0;
+		});
+	}
+	onDestroy(() => {
+		keepScroll();
+		app.sourcesView = { selected, folder, tab, category, filter, scroll };
+	});
+
 	onMount(async () => {
 		const stored = await api.storeLoad<SourcesDoc>('sources').catch(() => null);
 		if (stored && stored.version === 1) doc = { ...emptySources(), ...stored };
 		loaded = true;
+		const last = app.sourcesView;
+		const exists = (id: string | null | undefined) => !!id && (doc.iptv.some((s) => s.id === id) || doc.shares.some((s) => s.id === id));
+		if (last && exists(last.selected)) {
+			await select(last.selected!, last);
+			return;
+		}
 		const first = doc.iptv[0]?.id ?? doc.shares[0]?.id ?? null;
 		if (first) select(first);
 	});
@@ -165,15 +190,16 @@
 		if (selected === source.id) checking = null;
 	}
 
-	async function select(id: string) {
+	async function select(id: string, restore?: { folder: string; tab: 'live' | 'movie' | 'series'; category: string; filter: string }) {
 		if (id === selected && !adding && (items.length || entries.length || busy || checking)) return;
+		keepScroll();
 		selected = id;
 		adding = null;
 		reset();
 		const iptv = doc.iptv.find((s) => s.id === id);
-		if (iptv) return openIptv(iptv);
+		if (iptv) return openIptv(iptv, restore);
 		const share = doc.shares.find((s) => s.id === id);
-		if (share) return openShare(share);
+		if (share) return openShare(share, restore?.folder ?? '');
 	}
 
 	/** Errors from the Rust side are in English: show them in the app's language. */
@@ -195,7 +221,8 @@
 		return text;
 	}
 
-	async function openIptv(source: IptvSource) {
+	async function openIptv(source: IptvSource, restore?: { tab: 'live' | 'movie' | 'series'; category: string; filter: string }) {
+		if (restore && source.kind === 'xtream') tab = restore.tab;
 		busy = true;
 		try {
 			if (source.kind === 'xtream') {
@@ -203,7 +230,9 @@
 				account = info.expires
 					? app.t('sources.expires', { date: new Date(info.expires).toLocaleDateString(app.lang) })
 					: info.status;
-				await loadCategories(source);
+				await loadCategories(source, restore?.category);
+				if (restore) filter = restore.filter;
+				await restoreScroll();
 			} else {
 				m3uCache = parseM3u(await api.sourceFetch(source.url, source.userAgent));
 				dead = new Set(source.checked?.dead ?? []);
@@ -211,9 +240,11 @@
 				categories = groups(m3uCache)
 					.filter((g) => m3uCache.some((c) => c.group === g && !dead.has(c.url)))
 					.map((g) => ({ id: g, name: g || app.t('sources.noGroup') }));
-				category = categories[0]?.id ?? '';
+				category = categories.find((c) => c.id === restore?.category)?.id ?? categories[0]?.id ?? '';
 				items = m3uCache.filter((c) => c.group === category);
+				if (restore) filter = restore.filter;
 				busy = false;
+				await restoreScroll();
 				// Lists change every day: check again in the background.
 				if (running.has(source.id) || needsCheck(source.checked, Date.now())) {
 					checking = checking ?? { done: 0, total: new Set(m3uCache.map((c) => c.url)).size };
@@ -227,9 +258,9 @@
 		}
 	}
 
-	async function loadCategories(source: IptvSource) {
+	async function loadCategories(source: IptvSource, wanted?: string) {
 		categories = await xtreamCategories(source, tab, fetchText(source));
-		category = categories[0]?.id ?? '';
+		category = categories.find((c) => c.id === wanted)?.id ?? categories[0]?.id ?? '';
 		await loadItems(source);
 	}
 
@@ -247,10 +278,12 @@
 		} finally {
 			busy = false;
 		}
-		if (tab !== 'series') await checkXtream(source, items);
+		// Checked in the background: dead channels disappear as answers come in.
+		if (tab !== 'series') void checkXtream(source, items);
 	}
 
 	async function chooseTab(next: 'live' | 'movie' | 'series') {
+		keepScroll();
 		tab = next;
 		const source = current as IptvSource;
 		busy = true;
@@ -288,12 +321,13 @@
 		});
 	}
 
-	async function openShare(share: ShareSource) {
+	async function openShare(share: ShareSource, where = '') {
 		busy = true;
 		try {
 			await api.smbConnect(share.id, { server: share.server, share: share.share, username: share.username, password: share.password });
 			connected[share.id] = true;
-			await browse('');
+			// A folder that was moved or deleted: back to the share's root.
+			await browse(where);
 		} catch (e) {
 			error = message(e);
 		} finally {
@@ -302,15 +336,23 @@
 	}
 
 	async function browse(path: string) {
+		keepScroll();
 		busy = true;
 		try {
 			entries = await api.smbList(selected!, path);
 			folder = path;
+			error = '';
 		} catch (e) {
+			// A folder that was moved or deleted: show the share's root instead.
+			if (path) {
+				busy = false;
+				return browse('');
+			}
 			error = message(e);
 		} finally {
 			busy = false;
 		}
+		await restoreScroll();
 	}
 
 	function playFile(entry: { name: string; path: string }) {
@@ -424,7 +466,7 @@
 		<p class="faint small legal">{app.t('sources.legal')}</p>
 	</aside>
 
-	<section class="content">
+	<section class="content" bind:this={content}>
 		{#if adding}
 			<h2>{app.t(`sources.addTitle.${adding}`)}</h2>
 			<p class="muted small">{app.t(`sources.addHint.${adding}`)}</p>
@@ -502,7 +544,7 @@
 					</p>
 				{/if}
 				<div class="row">
-					<select bind:value={category} onchange={() => loadItems(current as IptvSource)} aria-label={app.t('sources.category')}>
+					<select bind:value={category} onfocus={keepScroll} onchange={() => loadItems(current as IptvSource).then(restoreScroll)} aria-label={app.t('sources.category')}>
 						{#each categories as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
 					</select>
 					<input type="search" bind:value={filter} placeholder={app.t('sources.filter')} />

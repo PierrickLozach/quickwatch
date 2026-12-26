@@ -25,6 +25,16 @@ import type {
 	WatchItem
 } from './types';
 
+export interface SourcesView {
+	selected: string | null;
+	folder: string;
+	tab: 'live' | 'movie' | 'series';
+	category: string;
+	filter: string;
+	/** Scroll position per place: "share:<id>:<folder>" or "tv:<id>:<tab>:<category>". */
+	scroll: Record<string, number>;
+}
+
 export type View =
 	| { name: 'home' }
 	| { name: 'search'; query: string }
@@ -240,6 +250,9 @@ class AppStore {
 	recordLocalPlayback(p: LocalPlayback) {
 		if (applyLocalPlayback(this.library, p, Date.now())) this.saveLibrary(3000);
 	}
+
+	/** Where "My sources" was left (source, folder, tab, category, filter, scroll), to come back there. */
+	sourcesView: SourcesView | null = null;
 
 	/**
 	 * Reconnect a network share saved in "My sources" (after a restart, the

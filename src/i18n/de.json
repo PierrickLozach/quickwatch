@@ -390,5 +390,14 @@
 	"player.shareGone": "Diese Netzwerkfreigabe ist nicht mehr in Meine Quellen.",
 	"player.fileGone": "Diese Datei ist nicht mehr auf der Freigabe (verschoben oder gelöscht).",
 	"sources.err.badUrl": "Diese Adresse ist ungültig: Sie muss mit http:// oder https:// beginnen.",
-	"sources.err.tooLarge": "Diese Liste ist zu groß (über 64 MB)."
+	"sources.err.tooLarge": "Diese Liste ist zu groß (über 64 MB).",
+	"player.converted": "Umgewandelt",
+	"player.convertedHint": "Dieses Format wird während der Wiedergabe umgewandelt, damit es hier abgespielt werden kann. Sprünge dauern etwas länger.",
+	"player.needsFfmpegMac": "Um dieses Format (AVI, MKV, WMV, Ton in AC-3 oder DTS…) hier abzuspielen, installieren Sie das kostenlose FFmpeg: Geben Sie im Terminal brew install ffmpeg ein. Quickwatch findet es von selbst. Oder öffnen Sie die Datei in VLC.",
+	"player.needsFfmpegWindows": "Um dieses Format (AVI, MKV, WMV, Ton in AC-3 oder DTS…) hier abzuspielen, installieren Sie das kostenlose FFmpeg: Geben Sie in einem Terminal winget install Gyan.FFmpeg ein. Quickwatch findet es von selbst. Oder öffnen Sie die Datei in VLC.",
+	"player.unreadable": "Diese Datei kann nicht gelesen werden: Sie ist vielleicht beschädigt oder unvollständig.",
+	"community.sites": "Bestenlisten von Kritikseiten",
+	"community.sitesHint": "Die Bedingungen dieser Seiten erlauben das Lesen ihrer Listen nur auf der Seite selbst: Quickwatch öffnet sie dort, statt sie zu kopieren.",
+	"community.siteFilms": "Beste Filme",
+	"community.siteSeries": "Beste Serien"
 }

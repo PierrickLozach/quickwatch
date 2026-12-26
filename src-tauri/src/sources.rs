@@ -255,6 +255,77 @@ pub fn smb_file_url(
     media.file_url(&file)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayTarget {
+    pub url: String,
+    /// "direct": the engine plays the file; "converted": HLS made by FFmpeg.
+    pub mode: &'static str,
+}
+
+/// How to play a file of a share: as it is, or converted on the fly.
+#[tauri::command]
+pub async fn local_play(
+    webview: Webview,
+    media: State<'_, Arc<MediaServer>>,
+    shares: State<'_, Arc<Shares>>,
+    id: String,
+    path: String,
+) -> Result<PlayTarget, String> {
+    ui_only(&webview)?;
+    let file = smb::inside(&root_of(&shares, &id)?, &path)?;
+    if !media.is_allowed(&file) {
+        return Err("this file is not in a shared folder added to Quickwatch".into());
+    }
+    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("").to_string();
+    let media = media.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let transcoder = &media.transcoder;
+        if transcoder.availability().available {
+            let probe = transcoder.probe(&crate::transcode::Input::File(file.canonicalize().map_err(|e| e.to_string())?))?;
+            if crate::transcode::plays_natively(&probe, &ext) {
+                return Ok(PlayTarget { url: media.file_url(&file)?, mode: "direct" });
+            }
+            return Ok(PlayTarget { url: media.converted_file_url(&file)?, mode: "converted" });
+        }
+        // Without FFmpeg, only formats the engines know can play.
+        if matches!(ext.to_ascii_lowercase().as_str(), "mp4" | "m4v" | "mov" | "webm") {
+            Ok(PlayTarget { url: media.file_url(&file)?, mode: "direct" })
+        } else {
+            Err("ffmpeg missing".into())
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// A remote film that needs converting (IPTV films in MKV, AVI...).
+#[tauri::command]
+pub fn remote_play(webview: Webview, media: State<'_, Arc<MediaServer>>, url: String, user_agent: Option<String>) -> Result<PlayTarget, String> {
+    ui_only(&webview)?;
+    if !probe_allowed(&url) {
+        return Err("only http and https streams can be played".into());
+    }
+    if !media.transcoder.availability().available {
+        return Err("ffmpeg missing".into());
+    }
+    Ok(PlayTarget { url: media.converted_stream_url(&url, user_agent.as_deref()), mode: "converted" })
+}
+
+/// The player closed: stop converting.
+#[tauri::command]
+pub fn transcode_stop(webview: Webview, media: State<'_, Arc<MediaServer>>) -> Result<(), String> {
+    ui_only(&webview)?;
+    media.transcoder.stop_all();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn transcode_available(webview: Webview, media: State<'_, Arc<MediaServer>>) -> Result<bool, String> {
+    ui_only(&webview)?;
+    Ok(media.transcoder.availability().available)
+}
+
 #[tauri::command]
 pub fn smb_disconnect(webview: Webview, media: State<'_, Arc<MediaServer>>, shares: State<'_, Arc<Shares>>, id: String) -> Result<(), String> {
     ui_only(&webview)?;
@@ -330,6 +401,17 @@ pub fn open_in_external_player(
     args.push(target);
     std::process::Command::new(program).args(args).spawn().map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// Diagnostics from the interface, printed only with QW_DEBUG.
+#[tauri::command]
+pub fn ui_log(webview: Webview, message: String) -> Result<bool, String> {
+    ui_only(&webview)?;
+    let on = std::env::var_os("QW_DEBUG").is_some();
+    if on {
+        eprintln!("[ui] {}", message.chars().take(2000).collect::<String>());
+    }
+    Ok(on)
 }
 
 #[derive(Serialize)]

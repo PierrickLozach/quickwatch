@@ -390,5 +390,14 @@
 	"player.shareGone": "Esta carpeta de red ya no está en Mis fuentes.",
 	"player.fileGone": "Este archivo ya no está en la carpeta compartida (movido o eliminado).",
 	"sources.err.badUrl": "Esta dirección no es válida: debe empezar por http:// o https://.",
-	"sources.err.tooLarge": "Esta lista es demasiado grande (más de 64 MB)."
+	"sources.err.tooLarge": "Esta lista es demasiado grande (más de 64 MB).",
+	"player.converted": "Convertido",
+	"player.convertedHint": "Este formato se convierte sobre la marcha para poder verse aquí. Los saltos tardan un poco más.",
+	"player.needsFfmpegMac": "Para ver este formato (AVI, MKV, WMV, sonido AC-3 o DTS…) aquí, instala FFmpeg, gratuito: en Terminal, escribe brew install ffmpeg. Quickwatch lo encuentra solo. O abre el archivo en VLC.",
+	"player.needsFfmpegWindows": "Para ver este formato (AVI, MKV, WMV, sonido AC-3 o DTS…) aquí, instala FFmpeg, gratuito: en un terminal, escribe winget install Gyan.FFmpeg. Quickwatch lo encuentra solo. O abre el archivo en VLC.",
+	"player.unreadable": "No se puede leer este archivo: puede estar dañado o incompleto.",
+	"community.sites": "Clasificaciones de sitios de críticas",
+	"community.sitesHint": "Las condiciones de estos sitios solo permiten leer sus clasificaciones en el propio sitio: Quickwatch las abre allí en lugar de copiarlas.",
+	"community.siteFilms": "Mejores películas",
+	"community.siteSeries": "Mejores series"
 }

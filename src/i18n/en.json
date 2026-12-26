@@ -390,5 +390,14 @@
 	"player.shareGone": "This network share is no longer in My sources.",
 	"player.fileGone": "This file is no longer on the share (moved or deleted).",
 	"sources.err.badUrl": "This address is not valid: it must start with http:// or https://.",
-	"sources.err.tooLarge": "This list is too large (over 64 MB)."
+	"sources.err.tooLarge": "This list is too large (over 64 MB).",
+	"player.converted": "Converted",
+	"player.convertedHint": "This format is converted on the fly so it can play here. Jumps take a moment longer.",
+	"player.needsFfmpegMac": "To play this format (AVI, MKV, WMV, AC-3 or DTS sound…) here, install FFmpeg, free: in Terminal, type brew install ffmpeg. Quickwatch finds it on its own. Or open the file in VLC.",
+	"player.needsFfmpegWindows": "To play this format (AVI, MKV, WMV, AC-3 or DTS sound…) here, install FFmpeg, free: in a terminal, type winget install Gyan.FFmpeg. Quickwatch finds it on its own. Or open the file in VLC.",
+	"player.unreadable": "This file cannot be read: it may be damaged or incomplete.",
+	"community.sites": "Lists from review sites",
+	"community.sitesHint": "These sites' terms only allow reading their lists on the site itself, so Quickwatch opens them there instead of copying them.",
+	"community.siteFilms": "Best films",
+	"community.siteSeries": "Best series"
 }

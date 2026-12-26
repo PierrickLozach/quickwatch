@@ -371,4 +371,9 @@ pub const COMMANDS: &[&str] = &[
     "open_in_external_player",
     "proxy_test",
     "source_probe",
+    "ui_log",
+    "local_play",
+    "remote_play",
+    "transcode_stop",
+    "transcode_available",
 ];

@@ -390,5 +390,14 @@
 	"player.shareGone": "Deze netwerkshare staat niet meer in Mijn bronnen.",
 	"player.fileGone": "Dit bestand staat niet meer op de share (verplaatst of verwijderd).",
 	"sources.err.badUrl": "Dit adres is niet geldig: het moet beginnen met http:// of https://.",
-	"sources.err.tooLarge": "Deze lijst is te groot (meer dan 64 MB)."
+	"sources.err.tooLarge": "Deze lijst is te groot (meer dan 64 MB).",
+	"player.converted": "Omgezet",
+	"player.convertedHint": "Dit formaat wordt tijdens het afspelen omgezet zodat het hier kan spelen. Springen duurt iets langer.",
+	"player.needsFfmpegMac": "Om dit formaat (AVI, MKV, WMV, AC-3- of DTS-geluid…) hier af te spelen, installeer je het gratis FFmpeg: typ in Terminal brew install ffmpeg. Quickwatch vindt het zelf. Of open het bestand in VLC.",
+	"player.needsFfmpegWindows": "Om dit formaat (AVI, MKV, WMV, AC-3- of DTS-geluid…) hier af te spelen, installeer je het gratis FFmpeg: typ in een terminal winget install Gyan.FFmpeg. Quickwatch vindt het zelf. Of open het bestand in VLC.",
+	"player.unreadable": "Dit bestand kan niet worden gelezen: het is misschien beschadigd of onvolledig.",
+	"community.sites": "Ranglijsten van recensiesites",
+	"community.sitesHint": "De voorwaarden van deze sites staan alleen toe dat je hun ranglijsten op de site zelf leest: Quickwatch opent ze daar in plaats van ze te kopiëren.",
+	"community.siteFilms": "Beste films",
+	"community.siteSeries": "Beste series"
 }

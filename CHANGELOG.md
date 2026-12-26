@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.2 (2026-12-26)
+
+- **AVI, MKV, WMV and other formats play in the built-in player**, converted on the fly by
+  FFmpeg when it is installed (hardware H.264 encoder on macOS; sound kept, up to 5.1). Jumps
+  anywhere in the file work. Without FFmpeg, the player says how to install it (free).
+- **Sound that stopped after a jump** in some camera MP4 files: their sound track declares no
+  starting point, which Safari's and Edge's engines take literally. Quickwatch now repairs this
+  while reading the file (the file itself is not changed).
+- **"My sources" comes back where you left it**: same source, folder, tab, category, filter and
+  scroll position.
+- Community picks: links to the best-of lists of review sites in your languages (AlloCiné,
+  SensCritique, Letterboxd, Moviepilot, Filmstarts, SensaCine, FilmAffinity, ComingSoon, MYmovies,
+  AdoroCinema, MovieMeter). Their terms do not allow copying these lists, so they open on the site.
+
 ## 1.1.1 (2026-12-26)
 
 - **IPTV streams are checked before they are shown.** Adding an M3U playlist opens every stream

@@ -13,6 +13,36 @@
 	const updated = $derived(
 		app.communityAt ? new Date(app.communityAt).toLocaleString(app.lang, { dateStyle: 'medium', timeStyle: 'short' }) : null
 	);
+	// Review sites whose terms only allow reading them on the site itself:
+	// Quickwatch links to their community lists instead of copying them.
+	// Addresses checked on 26/12/2026.
+	const SITES: Record<string, Array<{ name: string; films: string; series?: string }>> = {
+		fr: [
+			{ name: 'AlloCiné', films: 'https://www.allocine.fr/film/meilleurs/', series: 'https://www.allocine.fr/series/meilleures/' },
+			{ name: 'SensCritique', films: 'https://www.senscritique.com/films/tops/top111', series: 'https://www.senscritique.com/series/tops/top111' }
+		],
+		en: [{ name: 'Letterboxd', films: 'https://letterboxd.com/official/list/letterboxds-top-500-films/' }],
+		de: [
+			{ name: 'Moviepilot', films: 'https://www.moviepilot.de/filme/beste', series: 'https://www.moviepilot.de/serien/beste' },
+			{ name: 'Filmstarts', films: 'https://www.filmstarts.de/kritiken/besten/filme/', series: 'https://www.filmstarts.de/serien/beste/' }
+		],
+		es: [
+			{ name: 'SensaCine', films: 'https://www.sensacine.com/peliculas/mejores-peliculas/', series: 'https://www.sensacine.com/series/mejores/' },
+			{ name: 'FilmAffinity', films: 'https://www.filmaffinity.com/es/topgen.php' }
+		],
+		it: [
+			{ name: 'ComingSoon', films: 'https://www.comingsoon.it/film/', series: 'https://www.comingsoon.it/serietv/classifica/' },
+			{ name: 'MYmovies', films: 'https://www.mymovies.it/film/davedere/?orderby=mymonetro' }
+		],
+		pt: [{ name: 'AdoroCinema', films: 'https://www.adorocinema.com/filmes/melhores/', series: 'https://www.adorocinema.com/series-tv/melhores/' }],
+		nl: [
+			{ name: 'MovieMeter', films: 'https://www.moviemeter.nl/toplijst/film/1/top-250-beste-films-aller-tijden', series: 'https://www.moviemeter.nl/toplijst/serie/1/top-100-beste-series-aller-tijden' }
+		]
+	};
+	const sites = $derived(
+		[...new Set(app.settings.recommendations.socialLanguages.length ? app.settings.recommendations.socialLanguages : [app.lang])].flatMap((l) => SITES[l] ?? [])
+	);
+
 	const languages = $derived(
 		(app.settings.recommendations.socialLanguages.length ? app.settings.recommendations.socialLanguages : [app.lang])
 			.map((l) => languageName(app.lang, l))
@@ -64,9 +94,41 @@
 			</div>
 		{/each}
 	</div>
+
+	{#if sites.length}
+		<section class="sites">
+			<h2>{app.t('community.sites')}</h2>
+			<p class="muted small">{app.t('community.sitesHint')}</p>
+			<div class="site-list">
+				{#each sites as site (site.name)}
+					<div class="site">
+						<strong>{site.name}</strong>
+						<button class="ghost small" onclick={() => api.openExternal(site.films)}>{app.t('community.siteFilms')} ↗</button>
+						{#if site.series}{@const series = site.series}<button class="ghost small" onclick={() => api.openExternal(series)}>{app.t('community.siteSeries')} ↗</button>{/if}
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
 </div>
 
 <style>
+	.sites {
+		margin-top: 32px;
+	}
+	.site-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.site {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 12px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+	}
 	.small {
 		font-size: 12px;
 	}

@@ -28,7 +28,10 @@ pub struct MediaServer {
     port: u16,
     token: String,
     roots: Arc<RwLock<Vec<PathBuf>>>,
+    pub transcoder: Arc<crate::transcode::Transcoder>,
 }
+
+static PATCHES: std::sync::LazyLock<crate::mp4fix::PatchCache> = std::sync::LazyLock::new(Default::default);
 
 fn random_token() -> String {
     let mut bytes = [0u8; 24];
@@ -131,7 +134,7 @@ fn cors() -> tiny_http::Header {
 }
 
 impl MediaServer {
-    pub fn start() -> std::io::Result<Self> {
+    pub fn start(transcoder: Arc<crate::transcode::Transcoder>) -> std::io::Result<Self> {
         let server = tiny_http::Server::http("127.0.0.1:0").map_err(|e| std::io::Error::other(e.to_string()))?;
         let port = server.server_addr().to_ip().map(|a| a.port()).ok_or_else(|| std::io::Error::other("no port"))?;
         let token = random_token();
@@ -148,19 +151,21 @@ impl MediaServer {
             let token = token.clone();
             let roots = roots.clone();
             let http = http.clone();
+            let transcoder = transcoder.clone();
             std::thread::Builder::new().name("media-server".into()).spawn(move || {
                 while let Ok(request) = server.recv() {
                     let token = token.clone();
                     let roots = roots.clone();
                     let http = http.clone();
+                    let transcoder = transcoder.clone();
                     // One thread per request: live streams never end.
                     let _ = std::thread::Builder::new()
                         .name("media-request".into())
-                        .spawn(move || handle(request, &token, port, &roots, &http));
+                        .spawn(move || handle(request, &token, port, &roots, &http, &transcoder));
                 }
             })?;
         }
-        Ok(Self { port, token, roots })
+        Ok(Self { port, token, roots, transcoder })
     }
 
     pub fn base(&self) -> String {
@@ -182,6 +187,29 @@ impl MediaServer {
             return Err("this file is not in a shared folder added to Quickwatch".into());
         }
         Ok(format!("{}/f/{}", self.base(), encode(&canonical.to_string_lossy())))
+    }
+
+    /// Converted (HLS) address of a file on a share.
+    pub fn converted_file_url(&self, path: &Path) -> Result<String, String> {
+        let canonical = path.canonicalize().map_err(|e| e.to_string())?;
+        if !allowed(&self.roots.read(), &canonical) {
+            return Err("this file is not in a shared folder added to Quickwatch".into());
+        }
+        Ok(format!("{}/x/{}/index.m3u8", self.base(), encode(&canonical.to_string_lossy())))
+    }
+
+    /// Converted (HLS) address of a remote file (IPTV films in MKV...).
+    pub fn converted_stream_url(&self, url: &str, user_agent: Option<&str>) -> String {
+        let mut out = format!("{}/y/{}/index.m3u8", self.base(), encode(url));
+        if let Some(ua) = user_agent.filter(|ua| !ua.trim().is_empty()) {
+            out.push_str("?ua=");
+            out.push_str(&encode(ua));
+        }
+        out
+    }
+
+    pub fn is_allowed(&self, path: &Path) -> bool {
+        path.canonicalize().is_ok_and(|c| allowed(&self.roots.read(), &c))
     }
 
     pub fn allow_root(&self, root: &Path) {
@@ -208,7 +236,14 @@ fn respond_status(request: tiny_http::Request, code: u16) {
     let _ = request.respond(tiny_http::Response::empty(code).with_header(cors()));
 }
 
-fn handle(request: tiny_http::Request, token: &str, port: u16, roots: &RwLock<Vec<PathBuf>>, http: &reqwest::blocking::Client) {
+fn handle(
+    request: tiny_http::Request,
+    token: &str,
+    port: u16,
+    roots: &RwLock<Vec<PathBuf>>,
+    http: &reqwest::blocking::Client,
+    transcoder: &crate::transcode::Transcoder,
+) {
     if request.method() == &tiny_http::Method::Options {
         let response = tiny_http::Response::empty(204)
             .with_header(cors())
@@ -226,6 +261,28 @@ fn handle(request: tiny_http::Request, token: &str, port: u16, roots: &RwLock<Ve
     // Constant-time-ish comparison of the token.
     if given.len() != token.len() || given.bytes().zip(token.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) != 0 {
         return respond_status(request, 403);
+    }
+    // Converted files: /x/<file>/index.m3u8, /x/<file>/seg<N>.ts (and /y/ for URLs).
+    if kind == "x" || kind == "y" {
+        let Some((encoded, item)) = arg.split_once('/') else { return respond_status(request, 404) };
+        let Some(target) = decode(encoded) else { return respond_status(request, 400) };
+        let input = if kind == "x" {
+            let Ok(canonical) = Path::new(&target).canonicalize() else { return respond_status(request, 404) };
+            if !allowed(&roots.read(), &canonical) {
+                return respond_status(request, 403);
+            }
+            crate::transcode::Input::File(canonical)
+        } else {
+            let ok = url::Url::parse(&target).is_ok_and(|u| {
+                matches!(u.scheme(), "http" | "https") && !matches!(u.host_str(), None | Some("127.0.0.1") | Some("localhost") | Some("[::1]") | Some("0.0.0.0"))
+            });
+            if !ok {
+                return respond_status(request, 403);
+            }
+            let ua = query.split('&').find_map(|kv| kv.strip_prefix("ua=")).and_then(decode);
+            crate::transcode::Input::Url { url: target, user_agent: crate::sources::user_agent_or_default(ua.as_deref()) }
+        };
+        return serve_converted(request, transcoder, input, item);
     }
     let Some(target) = decode(arg) else { return respond_status(request, 400) };
     let range = request
@@ -264,10 +321,20 @@ fn serve_file(request: tiny_http::Request, path: &Path, range: Option<&str>, roo
         None => (200, 0, len.saturating_sub(1)),
     };
     let size = if len == 0 { 0 } else { end - start + 1 };
+    if std::env::var_os("QW_DEBUG").is_some() {
+        eprintln!("[media] file {} range={:?} -> {status} {start}-{end}/{len}", canonical.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), range);
+    }
+    let patches = PATCHES.get(&canonical, &mut file);
     if file.seek(SeekFrom::Start(start)).is_err() {
         return respond_status(request, 500);
     }
-    let body: Box<dyn Read + Send> = if head_only { Box::new(std::io::empty()) } else { Box::new(file.take(size)) };
+    let body: Box<dyn Read + Send> = if head_only {
+        Box::new(std::io::empty())
+    } else if patches.is_empty() {
+        Box::new(file.take(size))
+    } else {
+        Box::new(crate::mp4fix::Patched::new(file.take(size), start, patches))
+    };
     let mut response = tiny_http::Response::new(
         tiny_http::StatusCode(status),
         vec![cors(), header("Content-Type", content_type), header("Accept-Ranges", "bytes")],
@@ -279,6 +346,49 @@ fn serve_file(request: tiny_http::Request, path: &Path, range: Option<&str>, roo
         response.add_header(header("Content-Range", &format!("bytes {start}-{end}/{len}")));
     }
     let _ = request.respond(response);
+}
+
+fn serve_converted(request: tiny_http::Request, transcoder: &crate::transcode::Transcoder, input: crate::transcode::Input, item: &str) {
+    if item == "index.m3u8" {
+        return match transcoder.playlist(input) {
+            Ok(text) => {
+                let response = tiny_http::Response::from_string(text)
+                    .with_header(cors())
+                    .with_header(header("Content-Type", "application/vnd.apple.mpegurl"))
+                    .with_header(header("Cache-Control", "no-store"));
+                let _ = request.respond(response);
+            }
+            Err(error) => {
+                log::warn!("conversion: {error}");
+                let response = tiny_http::Response::from_string(error).with_status_code(502).with_header(cors());
+                let _ = request.respond(response);
+            }
+        };
+    }
+    let Some(n) = item.strip_prefix("seg").and_then(|s| s.strip_suffix(".ts")).and_then(|n| n.parse::<u32>().ok()) else {
+        return respond_status(request, 404);
+    };
+    match transcoder.segment(input, n) {
+        Ok(path) => match std::fs::File::open(&path) {
+            Ok(file) => {
+                let len = file.metadata().map(|m| m.len() as usize).ok();
+                let response = tiny_http::Response::new(
+                    tiny_http::StatusCode(200),
+                    vec![cors(), header("Content-Type", "video/mp2t"), header("Cache-Control", "no-store")],
+                    file,
+                    len,
+                    None,
+                );
+                let _ = request.respond(response);
+            }
+            Err(_) => respond_status(request, 404),
+        },
+        Err(error) => {
+            log::warn!("conversion: {error}");
+            let response = tiny_http::Response::from_string(error).with_status_code(502).with_header(cors());
+            let _ = request.respond(response);
+        }
+    }
 }
 
 fn serve_remote(
@@ -380,7 +490,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("share")).unwrap();
         std::fs::write(dir.join("share/movie.mp4"), b"0123456789").unwrap();
         std::fs::write(dir.join("secret.txt"), b"nope").unwrap();
-        let server = MediaServer::start().unwrap();
+        let server = MediaServer::start(crate::transcode::Transcoder::new(dir.join("cache"))).unwrap();
         server.allow_root(&dir.join("share"));
         assert!(server.file_url(&dir.join("secret.txt")).is_err());
         let url = server.file_url(&dir.join("share/movie.mp4")).unwrap();

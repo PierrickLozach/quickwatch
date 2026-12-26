@@ -390,5 +390,14 @@
 	"player.shareGone": "Esta partilha de rede já não está em As minhas fontes.",
 	"player.fileGone": "Este ficheiro já não está na partilha (movido ou eliminado).",
 	"sources.err.badUrl": "Este endereço não é válido: tem de começar por http:// ou https://.",
-	"sources.err.tooLarge": "Esta lista é demasiado grande (mais de 64 MB)."
+	"sources.err.tooLarge": "Esta lista é demasiado grande (mais de 64 MB).",
+	"player.converted": "Convertido",
+	"player.convertedHint": "Este formato é convertido em tempo real para poder ser reproduzido aqui. Os saltos demoram um pouco mais.",
+	"player.needsFfmpegMac": "Para reproduzir aqui este formato (AVI, MKV, WMV, som AC-3 ou DTS…), instale o FFmpeg, gratuito: no Terminal, escreva brew install ffmpeg. O Quickwatch encontra-o sozinho. Ou abra o ficheiro no VLC.",
+	"player.needsFfmpegWindows": "Para reproduzir aqui este formato (AVI, MKV, WMV, som AC-3 ou DTS…), instale o FFmpeg, gratuito: num terminal, escreva winget install Gyan.FFmpeg. O Quickwatch encontra-o sozinho. Ou abra o ficheiro no VLC.",
+	"player.unreadable": "Não é possível ler este ficheiro: pode estar danificado ou incompleto.",
+	"community.sites": "Classificações de sites de críticas",
+	"community.sitesHint": "As condições destes sites só permitem ler as classificações no próprio site: o Quickwatch abre-as lá em vez de as copiar.",
+	"community.siteFilms": "Melhores filmes",
+	"community.siteSeries": "Melhores séries"
 }
