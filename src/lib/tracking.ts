@@ -1,7 +1,7 @@
 // Turns player snapshots into watch history and a Continue Watching row that
 // works the same for every service.
 
-import type { Library, PlayerSnapshot, Provider, WatchItem, ItemKind } from './types';
+import type { JellyfinRef, Library, PlayerSnapshot, Provider, WatchItem, ItemKind } from './types';
 import { cleanTitle, parseEpisode, slug } from './titles';
 
 /** Anything shorter is a trailer, preview or ad. */
@@ -225,6 +225,10 @@ export interface LocalPlayback {
 	ext?: string | null;
 	userAgent?: string;
 	local?: { shareId: string; path: string };
+	jellyfin?: JellyfinRef;
+	artwork?: string | null;
+	kind?: 'movie' | 'episode';
+	episodeLabel?: string | null;
 }
 
 /** Record progress from the built-in player. */
@@ -236,10 +240,11 @@ export function applyLocalPlayback(library: Library, p: LocalPlayback, now: numb
 	library.items[key] = {
 		key,
 		providerId: SOURCES_PROVIDER,
-		kind: 'movie',
+		kind: p.kind ?? previous?.kind ?? 'movie',
 		title: p.title,
 		url: p.url,
-		artwork: previous?.artwork ?? null,
+		artwork: p.artwork ?? previous?.artwork ?? null,
+		...(p.episodeLabel ? { episodeLabel: p.episodeLabel } : {}),
 		position: Math.floor(p.position),
 		duration: Math.round(p.duration),
 		progress: Math.min(1, p.position / p.duration),
@@ -247,9 +252,61 @@ export function applyLocalPlayback(library: Library, p: LocalPlayback, now: numb
 		updatedAt: now,
 		source: 'player',
 		hidden: false,
-		local: { url: p.url, ext: p.ext ?? null, userAgent: p.userAgent, share: p.local }
+		local: { url: p.url, ext: p.ext ?? null, userAgent: p.userAgent, share: p.local, jellyfin: p.jellyfin }
 	};
 	return true;
+}
+
+/** Key of a Jellyfin item in the library (without the "sources:" prefix). */
+export function jellyfinKey(sourceId: string, itemId: string): string {
+	return `jf:${sourceId}:${itemId}`;
+}
+
+export interface RemoteResume {
+	sourceId: string;
+	itemId: string;
+	title: string;
+	kind: 'movie' | 'episode';
+	episodeLabel: string | null;
+	position: number;
+	duration: number;
+	lastPlayed: number;
+	artwork: string | null;
+	finished: boolean;
+}
+
+/**
+ * Bring a Jellyfin server's resume points into "Continue watching", so a
+ * film started on the TV (or any other Jellyfin app) can be resumed here.
+ * A newer local record wins.
+ */
+export function mergeRemoteResume(library: Library, items: RemoteResume[]): boolean {
+	let changed = false;
+	for (const r of items) {
+		if (!r.duration || r.duration <= 0) continue;
+		const key = `${SOURCES_PROVIDER}:${jellyfinKey(r.sourceId, r.itemId)}`;
+		const previous = library.items[key];
+		if (previous && (previous.updatedAt >= r.lastPlayed || previous.hidden)) continue;
+		library.items[key] = {
+			key,
+			providerId: SOURCES_PROVIDER,
+			kind: r.kind,
+			title: r.title,
+			url: '',
+			artwork: r.artwork ?? previous?.artwork ?? null,
+			position: Math.floor(r.position),
+			duration: Math.round(r.duration),
+			progress: Math.min(1, r.position / r.duration),
+			finished: r.finished,
+			updatedAt: r.lastPlayed,
+			source: 'player',
+			hidden: false,
+			...(r.episodeLabel ? { episodeLabel: r.episodeLabel } : {}),
+			local: { url: '', ext: null, jellyfin: { sourceId: r.sourceId, itemId: r.itemId, kind: r.kind } }
+		};
+		changed = true;
+	}
+	return changed;
 }
 
 export function continueWatching(library: Library, now: number, enabledProviders: Set<string>, limit = 30): WatchItem[] {

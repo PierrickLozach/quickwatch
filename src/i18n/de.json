@@ -399,5 +399,20 @@
 	"community.sites": "Bestenlisten von Kritikseiten",
 	"community.sitesHint": "Die Bedingungen dieser Seiten erlauben das Lesen ihrer Listen nur auf der Seite selbst: Quickwatch öffnet sie dort, statt sie zu kopieren.",
 	"community.siteFilms": "Beste Filme",
-	"community.siteSeries": "Beste Serien"
+	"community.siteSeries": "Beste Serien",
+	"sources.addJellyfin": "Jellyfin-Server",
+	"sources.addTitle.jellyfin": "Jellyfin-Server hinzufügen",
+	"sources.addHint.jellyfin": "Ihre eigenen Filme und Serien von einem Jellyfin-Server (auf einem NAS oder Computer). Verwenden Sie die Adresse, mit der Sie Jellyfin öffnen, zum Beispiel http://192.168.1.20:8096.",
+	"jellyfin.resume": "Fortsetzen und als Nächstes",
+	"jellyfin.next": "Als Nächstes",
+	"jellyfin.library": "Mediathek",
+	"jellyfin.watched": "Gesehen",
+	"jellyfin.series": "Serie",
+	"jellyfin.more": "Mehr anzeigen (noch {n})",
+	"jellyfin.expired": "Der Server akzeptiert diese Anmeldung nicht mehr: Entfernen Sie diese Quelle und fügen Sie sie erneut hinzu.",
+	"jellyfin.notJellyfin": "Unter dieser Adresse antwortet kein Jellyfin-Server.",
+	"jellyfin.stored": "Quickwatch speichert auf diesem Computer nur einen Anmeldeschlüssel, nicht Ihr Passwort. Beim Entfernen der Quelle wird sie vom Server abgemeldet.",
+	"player.jellyfinGone": "Diese Jellyfin-Quelle wurde entfernt.",
+	"player.jellyfinConvertedHint": "Ihr Jellyfin-Server wandelt diese Datei um, damit sie hier abgespielt werden kann.",
+	"search.inLibraries": "In Ihren Mediatheken"
 }

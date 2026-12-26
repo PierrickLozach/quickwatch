@@ -17,7 +17,7 @@ use crate::updates::{UpdateStatus, Updates};
 
 type CmdResult<T> = Result<T, String>;
 
-fn ui_only(webview: &Webview) -> CmdResult<()> {
+pub(crate) fn ui_only(webview: &Webview) -> CmdResult<()> {
     if webview.label() == UI_WEBVIEW {
         Ok(())
     } else {
@@ -376,6 +376,7 @@ pub const COMMANDS: &[&str] = &[
     "proxy_test",
     "source_probe",
     "ui_log",
+    "jellyfin_api",
     "local_play",
     "remote_play",
     "transcode_stop",

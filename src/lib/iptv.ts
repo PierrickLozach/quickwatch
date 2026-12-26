@@ -1,3 +1,4 @@
+import type { JellyfinSource } from './jellyfin';
 // IPTV sources: Xtream Codes accounts and M3U playlists.
 //
 // Network access goes through the Rust side (api.sourceFetch), because IPTV
@@ -69,10 +70,11 @@ export interface SourcesDoc {
 	version: 1;
 	iptv: IptvSource[];
 	shares: ShareSource[];
+	jellyfin: JellyfinSource[];
 }
 
 export function emptySources(): SourcesDoc {
-	return { version: 1, iptv: [], shares: [] };
+	return { version: 1, iptv: [], shares: [], jellyfin: [] };
 }
 
 export type ChannelKind = 'live' | 'movie' | 'series' | 'episode';

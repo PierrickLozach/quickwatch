@@ -3,6 +3,7 @@
 	import { api } from '../lib/api';
 	import { app } from '../lib/app.svelte';
 	import { engineFor } from '../lib/iptv';
+	import type { Jellyfin, PlayPlan } from '../lib/jellyfin';
 
 	let {
 		title,
@@ -12,7 +13,8 @@
 		local = undefined,
 		live = false,
 		key = '',
-		resumeAt = 0
+		resumeAt = 0,
+		jellyfin = undefined
 	}: {
 		title: string;
 		url: string;
@@ -22,7 +24,36 @@
 		live?: boolean;
 		key?: string;
 		resumeAt?: number;
+		jellyfin?: { sourceId: string; itemId: string; kind: 'movie' | 'episode'; artwork: string | null; episodeLabel: string | null };
 	} = $props();
+
+	// Jellyfin: the server says how to play the item, and hears where we are.
+	let jf: { client: Jellyfin; plan: PlayPlan } | null = null;
+	let jfTimer: ReturnType<typeof setInterval> | undefined;
+	let jfMode = $state<'direct' | 'transcode' | null>(null);
+	async function jellyfinTarget(ref: NonNullable<typeof jellyfin>): Promise<{ src: string; mode: 'native' | 'hls' }> {
+		const source = (await app.jellyfinSources()).find((s) => s.id === ref.sourceId);
+		if (!source) throw new Error('jellyfinGone');
+		const client = app.jellyfinClient(source);
+		const formats = app.settings.native.formats;
+		const plan = await client.plan(ref.itemId, {
+			maxChannels: formats?.audio.format === 'stereo' ? 2 : 6,
+			maxHeight: formats?.video.maxHeight || 0,
+			// HEVC plays on Macs; on Windows only with a paid extension.
+			hevc: app.info?.platform === 'macos' && (!formats || formats.video.codecs.length === 0 || formats.video.codecs.includes('hevc'))
+		});
+		jf = { client, plan };
+		jfMode = plan.method;
+		const src = await api.streamUrl(plan.url);
+		return { src, mode: plan.method === 'transcode' ? 'hls' : 'native' };
+	}
+	function jellyfinReport(kind: 'started' | 'progress' | 'stopped') {
+		if (!jf || !jellyfin || !video) return;
+		const at = video.currentTime || 0;
+		if (kind === 'started') jf.client.started(jellyfin.itemId, jf.plan, at);
+		else if (kind === 'progress') jf.client.progress(jellyfin.itemId, jf.plan, at, video.paused);
+		else jf.client.stopped(jellyfin.itemId, jf.plan, at);
+	}
 
 	let video: HTMLVideoElement | undefined = $state();
 	let error = $state('');
@@ -52,6 +83,8 @@
 		if (/not in a shared folder|No such file|os error 2/i.test(text)) return app.t('player.fileGone');
 		if (/ffmpeg missing/.test(text)) return app.t(app.info.platform === 'windows' ? 'player.needsFfmpegWindows' : 'player.needsFfmpegMac');
 		if (/cannot be read/.test(text)) return app.t('player.unreadable');
+		if (text === 'jellyfinGone') return app.t('player.jellyfinGone');
+		if (text === 'noMedia') return app.t('player.unreadable');
 		return text;
 	}
 	const engine = $derived(engineFor(url, ext));
@@ -65,7 +98,11 @@
 		let src: string;
 		let mode = engine;
 		try {
-			if (local) {
+			if (jellyfin) {
+				const target = await jellyfinTarget(jellyfin);
+				src = target.src;
+				mode = target.mode;
+			} else if (local) {
 				const target = await localTarget(local);
 				src = target.url;
 				mode = target.mode === 'converted' ? 'hls' : 'native';
@@ -82,7 +119,8 @@
 			error = explain(e);
 			return;
 		}
-		converted = mode === 'hls' && (Boolean(local) || engine === 'external');
+		// (Jellyfin shows its own label: the server converts, not this computer.)
+		converted = !jellyfin && mode === 'hls' && (Boolean(local) || engine === 'external');
 		const fail = (detail: string) => {
 			if (!error) error = app.t('player.failed', { detail });
 			clearTimeout(watchdog);
@@ -91,6 +129,11 @@
 		// (the crossed-out play icon), and dead servers sometimes never answer.
 		video.addEventListener('error', () => fail(video?.error?.message || `code ${video?.error?.code ?? '?'}`), { once: true });
 		video.addEventListener('playing', () => clearTimeout(watchdog), { once: true });
+		if (jellyfin) {
+			video.addEventListener('playing', () => jellyfinReport('started'), { once: true });
+			video.addEventListener('pause', () => jellyfinReport('progress'));
+			jfTimer = setInterval(() => jellyfinReport('progress'), 10_000);
+		}
 		watchdog = setTimeout(() => {
 			if (video && video.readyState < 2 && !error) error = app.t('player.noAnswer');
 		}, 20000);
@@ -125,13 +168,33 @@
 
 	function remember() {
 		if (!video || live || !key || !Number.isFinite(video.duration)) return;
-		const nearEnd = video.duration - video.currentTime < 60;
-		app.recordLocalPlayback({ key, title, position: video.currentTime, duration: video.duration, local, url, ext, userAgent, finished: nearEnd });
+		// The last minute counts as the credits, or the last 10 % of a short video.
+		const nearEnd = video.duration - video.currentTime < Math.min(60, video.duration * 0.1);
+		app.recordLocalPlayback({
+			key,
+			title,
+			position: video.currentTime,
+			duration: video.duration,
+			local,
+			url,
+			ext,
+			userAgent,
+			finished: nearEnd,
+			...(jellyfin
+				? { jellyfin: { sourceId: jellyfin.sourceId, itemId: jellyfin.itemId, kind: jellyfin.kind }, artwork: jellyfin.artwork, kind: jellyfin.kind, episodeLabel: jellyfin.episodeLabel }
+				: {})
+		});
 	}
 
 	async function openExternal() {
 		try {
-			await api.openExternalPlayer(local ? { shareId: local.shareId, path: local.path } : { url });
+			// Jellyfin: give VLC the original file (it plays every format).
+			const jellyfinUrl = jf && jellyfin ? jf.client.fileUrl(jellyfin.itemId, jf.plan.mediaSourceId) : null;
+			if (jf && jellyfin) {
+				video?.pause();
+				jellyfinReport('progress');
+			}
+			await api.openExternalPlayer(local ? { shareId: local.shareId, path: local.path } : { url: jellyfinUrl ?? url });
 		} catch (e) {
 			error = String(e);
 		}
@@ -188,6 +251,8 @@
 	});
 	onDestroy(() => {
 		remember();
+		jellyfinReport('stopped');
+		clearInterval(jfTimer);
 		clearInterval(timer);
 		clearTimeout(watchdog);
 		clearInterval(diag);
@@ -207,6 +272,8 @@
 		<strong class="title">{title}</strong>
 		{#if live}<span class="pill live">{app.t('player.live')}</span>{/if}
 		{#if converted}<span class="pill" title={app.t('player.convertedHint')}>{app.t('player.converted')}</span>{/if}
+		{#if jfMode === 'transcode'}<span class="pill" title={app.t('player.jellyfinConvertedHint')}>{app.t('player.converted')}</span>{/if}
+		{#if jellyfin?.episodeLabel}<span class="muted small">{jellyfin.episodeLabel}</span>{/if}
 		<span class="spacer"></span>
 		{#if externalName}
 			<button class="ghost small" onclick={openExternal}>{app.t('player.openIn', { app: externalName })}</button>

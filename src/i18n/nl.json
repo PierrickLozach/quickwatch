@@ -399,5 +399,20 @@
 	"community.sites": "Ranglijsten van recensiesites",
 	"community.sitesHint": "De voorwaarden van deze sites staan alleen toe dat je hun ranglijsten op de site zelf leest: Quickwatch opent ze daar in plaats van ze te kopiëren.",
 	"community.siteFilms": "Beste films",
-	"community.siteSeries": "Beste series"
+	"community.siteSeries": "Beste series",
+	"sources.addJellyfin": "Jellyfin-server",
+	"sources.addTitle.jellyfin": "Een Jellyfin-server toevoegen",
+	"sources.addHint.jellyfin": "Je eigen films en series van een Jellyfin-server (op een NAS of computer). Gebruik het adres waarmee je Jellyfin opent, bijvoorbeeld http://192.168.1.20:8096.",
+	"jellyfin.resume": "Verder kijken en volgende",
+	"jellyfin.next": "Volgende",
+	"jellyfin.library": "Bibliotheek",
+	"jellyfin.watched": "Bekeken",
+	"jellyfin.series": "Serie",
+	"jellyfin.more": "Meer tonen (nog {n})",
+	"jellyfin.expired": "De server accepteert deze aanmelding niet meer: verwijder deze bron en voeg hem opnieuw toe.",
+	"jellyfin.notJellyfin": "Op dit adres antwoordt geen Jellyfin-server.",
+	"jellyfin.stored": "Quickwatch bewaart op deze computer alleen een aanmeldsleutel, niet je wachtwoord. Als je de bron verwijdert, wordt hij afgemeld bij de server.",
+	"player.jellyfinGone": "Deze Jellyfin-bron is verwijderd.",
+	"player.jellyfinConvertedHint": "Je Jellyfin-server zet dit bestand om zodat het hier kan spelen.",
+	"search.inLibraries": "In je bibliotheken"
 }

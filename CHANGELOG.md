@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.4 (2026-12-26)
+
+- **Jellyfin** in "My sources": sign in to a Jellyfin server (only a sign-in key is kept, not the
+  password), browse its libraries with posters, series by season and episode, and its "continue"
+  and "next up" lists. Films and episodes play in the built-in player: as they are when Safari's or
+  Edge's engine can, otherwise converted by the Jellyfin server itself (nothing to install here).
+  The format settings (sound channels, picture size, HEVC) apply.
+- Resume works across devices: Quickwatch tells the server where you stopped, and a film started
+  on the TV or another Jellyfin app shows up in "Continue watching".
+- The global search also looks in your Jellyfin libraries.
+- Short videos are no longer marked as finished a minute before their end.
+
 ## 1.1.3 (2026-12-26)
 
 - **Windows: services did not load** (blank page). Opening a service created its page from a

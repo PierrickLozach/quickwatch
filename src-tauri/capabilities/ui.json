@@ -55,6 +55,7 @@
     "allow-local-play",
     "allow-remote-play",
     "allow-transcode-stop",
-    "allow-transcode-available"
+    "allow-transcode-available",
+    "allow-jellyfin-api"
   ]
 }

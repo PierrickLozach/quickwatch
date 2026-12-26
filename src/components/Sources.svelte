@@ -20,11 +20,13 @@
 		type ShareSource,
 		type SourcesDoc
 	} from '../lib/iptv';
+	import { deviceName, Jellyfin, type JellyfinSource } from '../lib/jellyfin';
+	import JellyfinBrowser from './JellyfinBrowser.svelte';
 
 	let doc = $state<SourcesDoc>(emptySources());
 	let loaded = $state(false);
 	let selected = $state<string | null>(null);
-	let adding = $state<'xtream' | 'm3u' | 'share' | null>(null);
+	let adding = $state<'xtream' | 'm3u' | 'share' | 'jellyfin' | null>(null);
 	let form = $state({ name: '', server: '', username: '', password: '', url: '', userAgent: '', share: '' });
 	let formError = $state('');
 	let importing = $state<{ done: number; total: number } | null>(null);
@@ -53,9 +55,12 @@
 	let connected = $state<Record<string, boolean>>({});
 
 	const current = $derived(
-		(doc.iptv.find((s) => s.id === selected) as IptvSource | undefined) ?? (doc.shares.find((s) => s.id === selected) as ShareSource | undefined)
+		(doc.iptv.find((s) => s.id === selected) as IptvSource | undefined) ??
+			(doc.shares.find((s) => s.id === selected) as ShareSource | undefined) ??
+			(doc.jellyfin.find((s) => s.id === selected) as JellyfinSource | undefined)
 	);
 	const isShare = $derived(!!doc.shares.find((s) => s.id === selected));
+	const jellyfinSource = $derived(doc.jellyfin.find((s) => s.id === selected));
 	const alive = $derived(items.filter((c) => !c.url || !dead.has(c.url)));
 	const shown = $derived(
 		filter.trim() ? alive.filter((c) => c.name.toLowerCase().includes(filter.trim().toLowerCase())) : alive
@@ -89,12 +94,12 @@
 		if (stored && stored.version === 1) doc = { ...emptySources(), ...stored };
 		loaded = true;
 		const last = app.sourcesView;
-		const exists = (id: string | null | undefined) => !!id && (doc.iptv.some((s) => s.id === id) || doc.shares.some((s) => s.id === id));
+		const exists = (id: string | null | undefined) => !!id && (doc.iptv.some((s) => s.id === id) || doc.shares.some((s) => s.id === id) || doc.jellyfin.some((s) => s.id === id));
 		if (last && exists(last.selected)) {
 			await select(last.selected!, last);
 			return;
 		}
-		const first = doc.iptv[0]?.id ?? doc.shares[0]?.id ?? null;
+		const first = doc.jellyfin[0]?.id ?? doc.iptv[0]?.id ?? doc.shares[0]?.id ?? null;
 		if (first) select(first);
 	});
 
@@ -200,6 +205,7 @@
 		if (iptv) return openIptv(iptv, restore);
 		const share = doc.shares.find((s) => s.id === id);
 		if (share) return openShare(share, restore?.folder ?? '');
+		// Jellyfin sources are shown by JellyfinBrowser.
 	}
 
 	/** Errors from the Rust side are in English: show them in the app's language. */
@@ -207,6 +213,7 @@
 		const text = String(e instanceof Error ? e.message : e);
 		if (text === 'badLogin') return app.t('sources.badLogin');
 		if (text === 'notJson') return app.t('sources.notXtream');
+		if (text === 'notJellyfin') return app.t('jellyfin.notJellyfin');
 		const unreachable = /^(.+) cannot be reached/.exec(text);
 		if (unreachable) return app.t('sources.err.unreachable', { server: unreachable[1] });
 		if (/user name or password was refused/.test(text)) return app.t('sources.err.refused');
@@ -367,7 +374,7 @@
 		});
 	}
 
-	function startAdding(kind: 'xtream' | 'm3u' | 'share') {
+	function startAdding(kind: 'xtream' | 'm3u' | 'share' | 'jellyfin') {
 		adding = kind;
 		selected = null;
 		formError = '';
@@ -378,6 +385,26 @@
 		formError = '';
 		busy = true;
 		try {
+			if (adding === 'jellyfin') {
+				const deviceId = newId('qw');
+				const auth = await Jellyfin.login(form.server, form.username.trim(), form.password, deviceId, deviceName(app.info?.platform ?? ''), (r) => api.jellyfin(r));
+				const source: JellyfinSource = {
+					id: newId('jf'),
+					name: form.name.trim() || (auth.serverName && !/^[0-9a-f]{8,}$/i.test(auth.serverName) ? auth.serverName : 'Jellyfin'),
+					server: auth.server,
+					username: form.username.trim(),
+					userId: auth.userId,
+					token: auth.token,
+					deviceId,
+					serverName: auth.serverName
+				};
+				doc.jellyfin.push(source);
+				await save();
+				adding = null;
+				await select(source.id);
+				app.syncJellyfin();
+				return;
+			}
 			if (adding === 'share') {
 				const share: ShareSource = {
 					id: newId('smb'),
@@ -431,6 +458,12 @@
 		if (doc.shares.some((s) => s.id === id)) await api.smbDisconnect(id).catch(() => {});
 		doc.iptv = doc.iptv.filter((s) => s.id !== id);
 		doc.shares = doc.shares.filter((s) => s.id !== id);
+		const jf = doc.jellyfin.find((s) => s.id === id);
+		if (jf) {
+			// Sign this Quickwatch out of the server too.
+			await app.jellyfinClient(jf).signOut().catch(() => {});
+			doc.jellyfin = doc.jellyfin.filter((s) => s.id !== id);
+		}
 		await save();
 		selected = null;
 		reset();
@@ -459,7 +492,14 @@
 				<span class="glyph">🗄</span>{s.name}
 			</button>
 		{/each}
+		{#if doc.jellyfin.length}<h4>Jellyfin</h4>{/if}
+		{#each doc.jellyfin as s (s.id)}
+			<button class="item ghost" class:active={selected === s.id} onclick={() => select(s.id)}>
+				<span class="glyph">🎬</span>{s.name}
+			</button>
+		{/each}
 		<h4>{app.t('sources.add')}</h4>
+		<button class="item ghost" onclick={() => startAdding('jellyfin')}>＋ {app.t('sources.addJellyfin')}</button>
 		<button class="item ghost" onclick={() => startAdding('xtream')}>＋ {app.t('sources.addXtream')}</button>
 		<button class="item ghost" onclick={() => startAdding('m3u')}>＋ {app.t('sources.addM3u')}</button>
 		<button class="item ghost" onclick={() => startAdding('share')}>＋ {app.t('sources.addShare')}</button>
@@ -471,8 +511,10 @@
 			<h2>{app.t(`sources.addTitle.${adding}`)}</h2>
 			<p class="muted small">{app.t(`sources.addHint.${adding}`)}</p>
 			<div class="card form">
-				<label><span>{app.t('sources.name')}</span><input type="text" bind:value={form.name} placeholder={adding === 'share' ? 'NAS' : 'IPTV'} /></label>
-				{#if adding === 'xtream'}
+				<label><span>{app.t('sources.name')}</span><input type="text" bind:value={form.name} placeholder={adding === 'share' ? 'NAS' : adding === 'jellyfin' ? 'Jellyfin' : 'IPTV'} /></label>
+				{#if adding === 'jellyfin'}
+					<label><span>{app.t('sources.server')}</span><input type="url" bind:value={form.server} placeholder="http://192.168.1.20:8096" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+				{:else if adding === 'xtream'}
 					<label><span>{app.t('sources.server')}</span><input type="url" bind:value={form.server} placeholder="http://line.example.com:8080" autocomplete="off" /></label>
 				{:else if adding === 'm3u'}
 					<label><span>{app.t('sources.url')}</span><input type="url" bind:value={form.url} placeholder="https://… .m3u" autocomplete="off" /></label>
@@ -481,10 +523,10 @@
 					<label><span>{app.t('sources.smbShare')}</span><input type="text" bind:value={form.share} placeholder="Video" autocomplete="off" /></label>
 				{/if}
 				{#if adding !== 'm3u'}
-					<label><span>{app.t('sources.username')}</span><input type="text" bind:value={form.username} autocomplete="off" /></label>
+					<label><span>{app.t('sources.username')}</span><input type="text" bind:value={form.username} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" /></label>
 					<label><span>{app.t('sources.password')}</span><input type="password" bind:value={form.password} autocomplete="off" /></label>
 				{/if}
-				{#if adding !== 'share'}
+				{#if adding !== 'share' && adding !== 'jellyfin'}
 					<details>
 						<summary class="small">{app.t('sources.advanced')}</summary>
 						<label><span>{app.t('sources.userAgent')}</span><input type="text" bind:value={form.userAgent} placeholder="VLC/3.0.20 LibVLC/3.0.20" /></label>
@@ -497,7 +539,7 @@
 					</button>
 					<button class="ghost" onclick={() => (adding = null)}>{app.t('common.back')}</button>
 				</div>
-				<small class="faint">{app.t('sources.stored')}</small>
+				<small class="faint">{adding === 'jellyfin' ? app.t('jellyfin.stored') : app.t('sources.stored')}</small>
 			</div>
 		{:else if current}
 			<div class="head">
@@ -508,7 +550,9 @@
 			</div>
 			{#if error}<p class="error">{error}</p>{/if}
 
-			{#if isShare}
+			{#if jellyfinSource}
+				{#key jellyfinSource.id}<JellyfinBrowser source={jellyfinSource} {content} />{/key}
+			{:else if isShare}
 				<nav class="crumbs">
 					<button class="ghost small" onclick={() => browse('')}>{current.name}</button>
 					{#each breadcrumbs as part, i}

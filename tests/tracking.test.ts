@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanTitle, normalizeTitle, parseEpisode, titleSimilarity } from '../src/lib/titles';
-import { applySnapshot, cleanUrl, continueWatching, emptyLibrary, identify, isFinished, mergeProviderQueue, resumePosition } from '../src/lib/tracking';
+import { applySnapshot, cleanUrl, continueWatching, emptyLibrary, identify, isFinished, mergeProviderQueue, resumePosition, applyLocalPlayback, jellyfinKey, mergeRemoteResume, SOURCES_PROVIDER, type RemoteResume } from '../src/lib/tracking';
 import { BUILTIN, customProvider, defaultProviderState, providerForPackage, providerForUrl, searchUrl } from '../src/lib/providers';
 import type { PlayerSnapshot, Provider } from '../src/lib/types';
 
@@ -200,5 +200,40 @@ describe('providers', () => {
 		expect(customProvider('Molotov', 'https://www.molotov.tv/', null).hosts).toEqual(['molotov.tv']);
 		expect(() => customProvider('x', 'http://insecure.tv', null)).toThrow();
 		expect(() => customProvider('x', 'https://ok.tv', 'https://ok.tv/search')).toThrow();
+	});
+});
+
+describe('Jellyfin resume points', () => {
+	const remote = (over: Partial<RemoteResume> = {}): RemoteResume => ({
+		sourceId: 'jf1',
+		itemId: 'i1',
+		title: 'Film',
+		kind: 'movie',
+		episodeLabel: null,
+		position: 600,
+		duration: 6000,
+		lastPlayed: 1_000_000,
+		artwork: 'http://s/img',
+		finished: false,
+		...over
+	});
+
+	it('adds a film started on another Jellyfin app to Continue watching', () => {
+		const lib = emptyLibrary();
+		expect(mergeRemoteResume(lib, [remote()])).toBe(true);
+		const item = lib.items[`${SOURCES_PROVIDER}:${jellyfinKey('jf1', 'i1')}`];
+		expect(item.position).toBe(600);
+		expect(item.progress).toBeCloseTo(0.1);
+		expect(item.local?.jellyfin).toEqual({ sourceId: 'jf1', itemId: 'i1', kind: 'movie' });
+		expect(continueWatching(lib, 1_000_000, new Set()).map((i) => i.key)).toContain(item.key);
+	});
+
+	it('keeps a newer local position, takes a newer remote one', () => {
+		const lib = emptyLibrary();
+		applyLocalPlayback(lib, { key: jellyfinKey('jf1', 'i1'), title: 'Film', position: 900, duration: 6000, finished: false, url: '', jellyfin: { sourceId: 'jf1', itemId: 'i1' } }, 2_000_000);
+		expect(mergeRemoteResume(lib, [remote({ lastPlayed: 1_500_000 })])).toBe(false);
+		expect(Object.values(lib.items)[0].position).toBe(900);
+		expect(mergeRemoteResume(lib, [remote({ lastPlayed: 3_000_000, position: 1200 })])).toBe(true);
+		expect(Object.values(lib.items)[0].position).toBe(1200);
 	});
 });

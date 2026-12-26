@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-jellyfin-api"
+description = "Enables the jellyfin_api command without any pre-configured scope."
+commands.allow = ["jellyfin_api"]
+
+[[permission]]
+identifier = "deny-jellyfin-api"
+description = "Denies the jellyfin_api command without any pre-configured scope."
+commands.deny = ["jellyfin_api"]

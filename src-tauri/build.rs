@@ -45,6 +45,7 @@ fn main() {
         "proxy_test",
         "source_probe",
         "ui_log",
+        "jellyfin_api",
         "local_play",
         "remote_play",
         "transcode_stop",

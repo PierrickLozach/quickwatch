@@ -81,6 +81,8 @@ export const api = {
 	remotePlay: (url: string, userAgent?: string) => invoke<{ url: string; mode: 'direct' | 'converted' }>('remote_play', { url, userAgent: userAgent || null }),
 	transcodeStop: () => invoke<void>('transcode_stop').catch(() => {}),
 	transcodeAvailable: () => invoke<boolean>('transcode_available').catch(() => false),
+	jellyfin: (request: { server: string; method: 'GET' | 'POST' | 'DELETE'; path: string; body?: unknown; token?: string | null; deviceId: string; deviceName: string }) =>
+		invoke<any>('jellyfin_api', { request }),
 	probeStreams: (urls: string[], userAgent?: string) => invoke<boolean[]>('source_probe', { urls, userAgent: userAgent || null }),
 	proxyTest: (proxy: string) => invoke<{ ip: string; country: string }>('proxy_test', { proxy }),
 	displayLinkSet: (running: boolean) => invoke<void>('displaylink_set', { running }),

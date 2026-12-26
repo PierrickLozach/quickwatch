@@ -4,6 +4,7 @@ mod adblock;
 mod browser;
 mod commands;
 mod display;
+mod jellyfin;
 mod logfile;
 mod media;
 mod mp4fix;
@@ -196,6 +197,7 @@ pub fn run() {
             sources::proxy_test,
             sources::source_probe,
             sources::ui_log,
+            jellyfin::jellyfin_api,
             sources::local_play,
             sources::remote_play,
             sources::transcode_stop,

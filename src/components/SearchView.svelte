@@ -9,6 +9,7 @@
 	import WatchCard from './WatchCard.svelte';
 	import ScoreBar from './ScoreBar.svelte';
 	import { applyScores } from '../lib/scores';
+	import type { JellyfinItem, JellyfinSource } from '../lib/jellyfin';
 
 	let { query: initial }: { query: string } = $props();
 	let query = $state('');
@@ -19,6 +20,28 @@
 	let input: HTMLInputElement | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let sequence = 0;
+	// Results from the user's own Jellyfin servers.
+	let mine = $state<Array<{ source: JellyfinSource; item: JellyfinItem }>>([]);
+	async function searchJellyfin(q: string, id: number) {
+		const sources = await app.jellyfinSources();
+		const found = await Promise.all(
+			sources.map((source) =>
+				app
+					.jellyfinClient(source)
+					.search(q, 24)
+					.then((items) => items.map((item) => ({ source, item })))
+					.catch(() => [])
+			)
+		);
+		if (id === sequence) mine = found.flat();
+	}
+	function openMine(source: JellyfinSource, item: JellyfinItem) {
+		if (item.type === 'Series') {
+			app.jellyfinView = { sourceId: source.id, library: '', seriesId: item.id, season: '', filter: '', scroll: 0 };
+			app.sourcesView = { selected: source.id, folder: '', tab: 'live', category: '', filter: '', scroll: {} };
+			app.go({ name: 'sources' });
+		} else app.playJellyfin(source, item);
+	}
 
 	$effect(() => {
 		query = initial;
@@ -35,8 +58,10 @@
 		const id = ++sequence;
 		if (!q.trim()) {
 			results = [];
+			mine = [];
 			return;
 		}
+		void searchJellyfin(q, id);
 		loading = true;
 		error = null;
 		try {
@@ -91,6 +116,24 @@
 			{#each direct as provider (provider.id)}
 				<button class="chip" onclick={() => app.openProvider(provider, searchUrl(provider, query))}>
 					<ProviderIcon {provider} size={16} />{provider.name}
+				</button>
+			{/each}
+		</div>
+	{/if}
+
+	{#if mine.length}
+		<h3>{app.t('search.inLibraries')}</h3>
+		<div class="mine">
+			{#each mine as { source, item } (source.id + item.id)}
+				<button class="mine-card ghost" onclick={() => openMine(source, item)} title={item.overview || item.name}>
+					<div class="mine-art" style={item.image ? `background-image:url("${item.image}")` : ''}>
+						{#if !item.image}<span>{item.name.slice(0, 1)}</span>{/if}
+					</div>
+					<div class="mine-name">{item.type === 'Episode' ? item.seriesName : item.name}</div>
+					<div class="faint small">
+						{item.type === 'Episode' ? `S${item.season}:E${item.episode} · ${item.name}` : [item.year, item.type === 'Series' ? app.t('jellyfin.series') : ''].filter(Boolean).join(' · ')}
+					</div>
+					<div class="faint small">🎬 {source.name}</div>
 				</button>
 			{/each}
 		</div>
@@ -170,6 +213,31 @@
 		gap: 6px;
 		padding: 5px 10px;
 		font-size: 12px;
+	}
+	.mine {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+		gap: 14px;
+		margin-bottom: 20px;
+	}
+	.mine-card {
+		text-align: left;
+		padding: 0;
+	}
+	.mine-art {
+		aspect-ratio: 2 / 3;
+		border-radius: 10px;
+		background: var(--surface-2, #1b1f2e) center / cover no-repeat;
+		display: grid;
+		place-items: center;
+		font-size: 36px;
+	}
+	.mine-name {
+		margin-top: 6px;
+		font-weight: 600;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.local {
 		display: flex;

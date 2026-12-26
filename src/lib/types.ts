@@ -57,7 +57,7 @@ export interface WatchItem {
 	objectType?: 'MOVIE' | 'SHOW' | null;
 	hidden?: boolean;
 	/** Played in Quickwatch's own player (IPTV, network share). */
-	local?: { url: string; ext?: string | null; userAgent?: string; share?: { shareId: string; path: string } } | null;
+	local?: { url: string; ext?: string | null; userAgent?: string; share?: { shareId: string; path: string }; jellyfin?: JellyfinRef } | null;
 }
 
 export interface WatchSession {
@@ -256,4 +256,11 @@ export interface CommunityPick {
 	mentions: number;
 	score: number;
 	quotes: Array<{ text: string; source: string; url: string; score: number }>;
+}
+
+/** A Jellyfin item, enough to play it again. */
+export interface JellyfinRef {
+	sourceId: string;
+	itemId: string;
+	kind?: 'movie' | 'episode';
 }

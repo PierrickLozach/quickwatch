@@ -8,7 +8,8 @@ import { allProviders, defaultProviderState, enabledProviders } from './provider
 import { profileFor, rankCandidates, rankContinueWatching, seedsFor, type Recommendation } from './recommend';
 import { aggregate, gatherMentions, resolvePicks } from './social';
 import { applyScores, DEFAULT_SCORES, serverFilter } from './scores';
-import { applyLocalPlayback, applySnapshot, continueWatching, emptyLibrary, mergeProviderQueue, resumePosition, SOURCES_PROVIDER, type LocalPlayback } from './tracking';
+import { applyLocalPlayback, applySnapshot, continueWatching, emptyLibrary, jellyfinKey, mergeProviderQueue, mergeRemoteResume, resumePosition, SOURCES_PROVIDER, type LocalPlayback } from './tracking';
+import { deviceName, Jellyfin, type JellyfinItem, type JellyfinSource } from './jellyfin';
 import type {
 	CommunityPick,
 	DisplayEvent,
@@ -41,7 +42,19 @@ export type View =
 	| { name: 'provider'; id: string }
 	| { name: 'settings'; tab?: string }
 	| { name: 'sources' }
-	| { name: 'player'; title: string; url: string; ext?: string | null; userAgent?: string; local?: { shareId: string; path: string }; live?: boolean; key?: string; resumeAt?: number }
+	| {
+			name: 'player';
+			title: string;
+			url: string;
+			ext?: string | null;
+			userAgent?: string;
+			local?: { shareId: string; path: string };
+			live?: boolean;
+			key?: string;
+			resumeAt?: number;
+			/** A Jellyfin item: the player asks the server how to play it. */
+			jellyfin?: { sourceId: string; itemId: string; kind: 'movie' | 'episode'; artwork: string | null; episodeLabel: string | null };
+	  }
 	| { name: 'history' }
 	| { name: 'community' }
 	| { name: 'onboarding' };
@@ -188,6 +201,8 @@ class AppStore {
 		for (const item of Object.values(this.library.items)) if (!item.jwId) this.enrichQueue.add(item.key);
 		this.runEnrichment();
 		setTimeout(() => this.refreshCommunity(false), 45_000);
+		setTimeout(() => this.syncJellyfin(), 3_000);
+		setInterval(() => this.syncJellyfin(), 10 * 60_000);
 	}
 
 	async saveSettings(reloadViews = false) {
@@ -253,6 +268,8 @@ class AppStore {
 
 	/** Where "My sources" was left (source, folder, tab, category, filter, scroll), to come back there. */
 	sourcesView: SourcesView | null = null;
+	/** Where a Jellyfin page was left (library, series, season, filter, scroll). */
+	jellyfinView: { sourceId: string; library: string; seriesId: string | null; season: string; filter: string; scroll: number } | null = null;
 
 	/**
 	 * Reconnect a network share saved in "My sources" (after a restart, the
@@ -272,6 +289,18 @@ class AppStore {
 	}
 
 	async openItem(item: WatchItem) {
+		const jf = item.local?.jellyfin;
+		if (item.providerId === SOURCES_PROVIDER && jf) {
+			this.play({
+				name: 'player',
+				title: item.title,
+				url: '',
+				key: jellyfinKey(jf.sourceId, jf.itemId),
+				resumeAt: item.finished ? 0 : Math.max(0, item.position - 5),
+				jellyfin: { sourceId: jf.sourceId, itemId: jf.itemId, kind: jf.kind ?? (item.kind === 'episode' ? 'episode' : 'movie'), artwork: item.artwork ?? null, episodeLabel: item.episodeLabel ?? null }
+			});
+			return;
+		}
 		if (item.providerId === SOURCES_PROVIDER && item.local) {
 			this.play({
 				name: 'player',
@@ -290,6 +319,64 @@ class AppStore {
 		const position = resumePosition(item, provider);
 		this.pendingResume = position !== null ? { providerId: provider.id, position, until: Date.now() + 120_000 } : null;
 		await this.openProvider(provider, item.url);
+	}
+
+	// --- Jellyfin ------------------------------------------------------------
+
+	async jellyfinSources(): Promise<JellyfinSource[]> {
+		const doc = await api.storeLoad<{ jellyfin?: JellyfinSource[] }>('sources').catch(() => null);
+		return doc?.jellyfin ?? [];
+	}
+
+	jellyfinClient(source: JellyfinSource): Jellyfin {
+		return new Jellyfin(source, (r) => api.jellyfin(r), deviceName(this.info?.platform ?? ''));
+	}
+
+	/** Play a Jellyfin film or episode in the built-in player. */
+	playJellyfin(source: JellyfinSource, item: JellyfinItem, fromStart = false) {
+		const episode = item.type === 'Episode';
+		const label = episode && item.season !== null && item.episode !== null ? `S${item.season}:E${item.episode}` : null;
+		this.play({
+			name: 'player',
+			title: episode ? (item.seriesName ?? item.name) : item.name,
+			url: '',
+			key: jellyfinKey(source.id, item.id),
+			resumeAt: fromStart || item.played ? 0 : Math.max(0, item.position - 5),
+			jellyfin: { sourceId: source.id, itemId: item.id, kind: episode ? 'episode' : 'movie', artwork: item.backdrop ?? item.image, episodeLabel: label && item.name ? `${label} · ${item.name}` : label }
+		});
+	}
+
+	/** Resume points kept by the Jellyfin servers (started on the TV, a phone…). */
+	async syncJellyfin() {
+		const sources = await this.jellyfinSources();
+		let changed = false;
+		for (const source of sources) {
+			try {
+				const items = await this.jellyfinClient(source).resume(30);
+				changed =
+					mergeRemoteResume(
+						this.library,
+						items
+							.filter((i) => i.duration && i.lastPlayed)
+							.map((i) => ({
+								sourceId: source.id,
+								itemId: i.id,
+								title: i.type === 'Episode' ? (i.seriesName ?? i.name) : i.name,
+								kind: i.type === 'Episode' ? ('episode' as const) : ('movie' as const),
+								episodeLabel: i.type === 'Episode' && i.season !== null && i.episode !== null ? `S${i.season}:E${i.episode} · ${i.name}` : null,
+								position: i.position,
+								duration: i.duration!,
+								lastPlayed: i.lastPlayed!,
+								artwork: i.backdrop ?? i.image,
+								// Listed as "resume" by the server: started, not finished.
+								finished: false
+							}))
+					) || changed;
+			} catch {
+				// Server off or away from home: keep what we have.
+			}
+		}
+		if (changed) this.saveLibrary(1000);
 	}
 
 	async openOffer(offer: Offer) {

@@ -399,5 +399,20 @@
 	"community.sites": "Clasificaciones de sitios de críticas",
 	"community.sitesHint": "Las condiciones de estos sitios solo permiten leer sus clasificaciones en el propio sitio: Quickwatch las abre allí en lugar de copiarlas.",
 	"community.siteFilms": "Mejores películas",
-	"community.siteSeries": "Mejores series"
+	"community.siteSeries": "Mejores series",
+	"sources.addJellyfin": "Servidor Jellyfin",
+	"sources.addTitle.jellyfin": "Añadir un servidor Jellyfin",
+	"sources.addHint.jellyfin": "Tus propias películas y series desde un servidor Jellyfin (en un NAS o un ordenador). Usa la dirección con la que abres Jellyfin, por ejemplo http://192.168.1.20:8096.",
+	"jellyfin.resume": "Continuar y siguientes",
+	"jellyfin.next": "Siguiente",
+	"jellyfin.library": "Biblioteca",
+	"jellyfin.watched": "Visto",
+	"jellyfin.series": "Serie",
+	"jellyfin.more": "Mostrar más (quedan {n})",
+	"jellyfin.expired": "El servidor ya no acepta este inicio de sesión: quita esta fuente y vuelve a añadirla.",
+	"jellyfin.notJellyfin": "Ningún servidor Jellyfin responde en esta dirección.",
+	"jellyfin.stored": "Quickwatch solo guarda una clave de acceso en este ordenador, no tu contraseña. Quitar la fuente cierra su sesión en el servidor.",
+	"player.jellyfinGone": "Esta fuente Jellyfin se ha quitado.",
+	"player.jellyfinConvertedHint": "Tu servidor Jellyfin convierte este archivo para que se pueda ver aquí.",
+	"search.inLibraries": "En tus bibliotecas"
 }
